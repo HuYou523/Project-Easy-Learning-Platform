@@ -1,0 +1,13 @@
+{
+  "task_id": "43bab52d",
+  "status": "SUCCESS",
+  "progress": 100,
+  "message": "V2 分析完毕，耗时 191.6 秒 | 成功 4/4 文件",
+  "project_path": "",
+  "project_id": "14",
+  "output_dir": null,
+  "error": null,
+  "start_time": 1778426366.782051,
+  "end_time": 1778426558.3800652,
+  "action": "new"
+}

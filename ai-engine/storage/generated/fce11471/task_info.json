@@ -1,0 +1,13 @@
+{
+  "task_id": "fce11471",
+  "status": "FAILED",
+  "progress": 100,
+  "message": "V2 分析失败: 所有 4 个文件分析均失败: react_agent.py: RetryError: RetryError[<Future at 0x201766b4af0 state=finished returned AIMessage>]; agent_tools.py: RetryError: RetryError[<Future at 0x201766fbdc0 state=finished returned AIMessage>]; middleware.py: RetryError: RetryError[<Future at 0x201765efa90 state=finished returned AIMessage>]",
+  "project_path": "",
+  "project_id": "22",
+  "output_dir": null,
+  "error": "所有 4 个文件分析均失败: react_agent.py: RetryError: RetryError[<Future at 0x201766b4af0 state=finished returned AIMessage>]; agent_tools.py: RetryError: RetryError[<Future at 0x201766fbdc0 state=finished returned AIMessage>]; middleware.py: RetryError: RetryError[<Future at 0x201765efa90 state=finished returned AIMessage>]",
+  "start_time": 1780320855.719937,
+  "end_time": 1780321076.2920492,
+  "action": "new"
+}

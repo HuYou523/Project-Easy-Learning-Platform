@@ -1,0 +1,13 @@
+{
+  "task_id": "4379d5f0",
+  "status": "FAILED",
+  "progress": 100,
+  "message": "V2 分析失败: 所有 4 个文件分析均失败: react_agent.py: RetryError: RetryError[<Future at 0x23078239390 state=finished raised PermissionDeniedError>]; agent_tools.py: RetryError: RetryError[<Future at 0x2306159a590 state=finished raised PermissionDeniedError>]; middleware.py: RetryError: RetryError[<Future at 0x230781e9ba0 state=finished raised PermissionDeniedError>]",
+  "project_path": "",
+  "project_id": "21",
+  "output_dir": null,
+  "error": "所有 4 个文件分析均失败: react_agent.py: RetryError: RetryError[<Future at 0x23078239390 state=finished raised PermissionDeniedError>]; agent_tools.py: RetryError: RetryError[<Future at 0x2306159a590 state=finished raised PermissionDeniedError>]; middleware.py: RetryError: RetryError[<Future at 0x230781e9ba0 state=finished raised PermissionDeniedError>]",
+  "start_time": 1780320385.3074174,
+  "end_time": 1780320427.947802,
+  "action": "new"
+}

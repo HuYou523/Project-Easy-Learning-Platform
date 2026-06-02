@@ -1,0 +1,2492 @@
+[
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_react_agent.py#ReactAgent_skeleton#1-1",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py\n// Class: ReactAgent\n// Type: CLASS_SKELETON\n// Part: 1\n// ==========================================\nclass ReactAgent:\r",
+    "symbol_name": "ReactAgent",
+    "node_type": "class",
+    "start_line": 9,
+    "end_line": 30,
+    "language": "python",
+    "chunk_type": "class_skeleton",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "",
+    "complexity": 0,
+    "imports": [],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "name": "ReactAgent",
+      "node_type": "class",
+      "start_line": 9,
+      "end_line": 30,
+      "modifiers": [],
+      "extends": null,
+      "implements": [],
+      "fields": [],
+      "method_names": [
+        "__init__",
+        "execute_stream"
+      ],
+      "imports": [
+        "from langchain.agents import create_agent",
+        "from model.factory import chat_model",
+        "from utils.prompt_loader import load_system_prompts",
+        "from agent.tools.agent_tools import (rag_summarize, get_weather, get_user_location, get_user_id,\r\n                                     get_current_month, fetch_external_data, fill_context_for_report)",
+        "from agent.tools.middleware import monitor_tool, log_before_model, report_prompt_switch"
+      ]
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_react_agent.py#ReactAgent___init__#10-17",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py\n// Class: ReactAgent\n// Method/Func: __init__\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def __init__(self):\r\n        self.agent = create_agent(\r\n            model=chat_model,\r\n            system_prompt=load_system_prompts(),\r\n            tools=[rag_summarize, get_weather, get_user_location, get_user_id,\r\n                   get_current_month, fetch_external_data, fill_context_for_report],\r\n            middleware=[monitor_tool, log_before_model, report_prompt_switch],\r\n        )\r",
+    "symbol_name": "__init__",
+    "node_type": "function",
+    "start_line": 10,
+    "end_line": 17,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "ReactAgent",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain.agents import create_agent",
+      "from model.factory import chat_model",
+      "from utils.prompt_loader import load_system_prompts",
+      "from agent.tools.agent_tools import (rag_summarize, get_weather, get_user_location, get_user_id,\r\n                                     get_current_month, fetch_external_data, fill_context_for_report)",
+      "from agent.tools.middleware import monitor_tool, log_before_model, report_prompt_switch"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "__init__",
+      "node_type": "function",
+      "start_line": 10,
+      "end_line": 17,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_react_agent.py#ReactAgent_execute_stream#19-30",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py\n// Class: ReactAgent\n// Method/Func: execute_stream\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def execute_stream(self, query: str):\r\n        input_dict = {\r\n            \"messages\": [\r\n                {\"role\": \"user\", \"content\": query},\r\n            ]\r\n        }\r\n\r\n        # 第三个参数context就是上下文runtime中的信息，就是我们做提示词切换的标记\r\n        for chunk in self.agent.stream(input_dict, stream_mode=\"values\", context={\"report\": False}):\r\n            latest_message = chunk[\"messages\"][-1]\r\n            if latest_message.content:\r\n                yield latest_message.content.strip() + \"\\n\"\r",
+    "symbol_name": "execute_stream",
+    "node_type": "function",
+    "start_line": 19,
+    "end_line": 30,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "ReactAgent",
+    "modifiers": [],
+    "parameters": [
+      "query: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain.agents import create_agent",
+      "from model.factory import chat_model",
+      "from utils.prompt_loader import load_system_prompts",
+      "from agent.tools.agent_tools import (rag_summarize, get_weather, get_user_location, get_user_id,\r\n                                     get_current_month, fetch_external_data, fill_context_for_report)",
+      "from agent.tools.middleware import monitor_tool, log_before_model, report_prompt_switch"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "execute_stream",
+      "node_type": "function",
+      "start_line": 19,
+      "end_line": 30,
+      "modifiers": [],
+      "parameters": [
+        "query: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_react_agent.py#ReactAgent___init__#10-17",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py\n// Class: ReactAgent\n// Method/Func: __init__\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def __init__(self):\r\n        self.agent = create_agent(\r\n            model=chat_model,\r\n            system_prompt=load_system_prompts(),\r\n            tools=[rag_summarize, get_weather, get_user_location, get_user_id,\r\n                   get_current_month, fetch_external_data, fill_context_for_report],\r\n            middleware=[monitor_tool, log_before_model, report_prompt_switch],\r\n        )\r",
+    "symbol_name": "__init__",
+    "node_type": "function",
+    "start_line": 10,
+    "end_line": 17,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "ReactAgent",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain.agents import create_agent",
+      "from model.factory import chat_model",
+      "from utils.prompt_loader import load_system_prompts",
+      "from agent.tools.agent_tools import (rag_summarize, get_weather, get_user_location, get_user_id,\r\n                                     get_current_month, fetch_external_data, fill_context_for_report)",
+      "from agent.tools.middleware import monitor_tool, log_before_model, report_prompt_switch"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "__init__",
+      "node_type": "function",
+      "start_line": 10,
+      "end_line": 17,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_react_agent.py#ReactAgent_execute_stream#19-30",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\react_agent.py\n// Class: ReactAgent\n// Method/Func: execute_stream\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def execute_stream(self, query: str):\r\n        input_dict = {\r\n            \"messages\": [\r\n                {\"role\": \"user\", \"content\": query},\r\n            ]\r\n        }\r\n\r\n        # 第三个参数context就是上下文runtime中的信息，就是我们做提示词切换的标记\r\n        for chunk in self.agent.stream(input_dict, stream_mode=\"values\", context={\"report\": False}):\r\n            latest_message = chunk[\"messages\"][-1]\r\n            if latest_message.content:\r\n                yield latest_message.content.strip() + \"\\n\"\r",
+    "symbol_name": "execute_stream",
+    "node_type": "function",
+    "start_line": 19,
+    "end_line": 30,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "ReactAgent",
+    "modifiers": [],
+    "parameters": [
+      "query: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain.agents import create_agent",
+      "from model.factory import chat_model",
+      "from utils.prompt_loader import load_system_prompts",
+      "from agent.tools.agent_tools import (rag_summarize, get_weather, get_user_location, get_user_id,\r\n                                     get_current_month, fetch_external_data, fill_context_for_report)",
+      "from agent.tools.middleware import monitor_tool, log_before_model, report_prompt_switch"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "execute_stream",
+      "node_type": "function",
+      "start_line": 19,
+      "end_line": 30,
+      "modifiers": [],
+      "parameters": [
+        "query: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#rag_summarize#19-20",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: rag_summarize\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef rag_summarize(query: str) -> str:\r\n    return rag.rag_summarize(query)\r",
+    "symbol_name": "rag_summarize",
+    "node_type": "function",
+    "start_line": 19,
+    "end_line": 20,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "query: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "rag_summarize",
+      "node_type": "function",
+      "start_line": 19,
+      "end_line": 20,
+      "modifiers": [],
+      "parameters": [
+        "query: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#get_weather#24-25",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: get_weather\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_weather(city: str) -> str:\r\n    return f\"城市{city}天气为晴天，气温26摄氏度，空气湿度50%，南风1级，AQI21，最近6小时降雨概率极低\"\r",
+    "symbol_name": "get_weather",
+    "node_type": "function",
+    "start_line": 24,
+    "end_line": 25,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "city: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_weather",
+      "node_type": "function",
+      "start_line": 24,
+      "end_line": 25,
+      "modifiers": [],
+      "parameters": [
+        "city: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#get_user_location#29-30",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: get_user_location\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_user_location() -> str:\r\n    return random.choice([\"深圳\", \"合肥\", \"杭州\"])\r",
+    "symbol_name": "get_user_location",
+    "node_type": "function",
+    "start_line": 29,
+    "end_line": 30,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_user_location",
+      "node_type": "function",
+      "start_line": 29,
+      "end_line": 30,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#get_user_id#34-35",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: get_user_id\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_user_id() -> str:\r\n    return random.choice(user_ids)\r",
+    "symbol_name": "get_user_id",
+    "node_type": "function",
+    "start_line": 34,
+    "end_line": 35,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_user_id",
+      "node_type": "function",
+      "start_line": 34,
+      "end_line": 35,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#get_current_month#39-40",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: get_current_month\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_current_month() -> str:\r\n    return random.choice(month_arr)\r",
+    "symbol_name": "get_current_month",
+    "node_type": "function",
+    "start_line": 39,
+    "end_line": 40,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_current_month",
+      "node_type": "function",
+      "start_line": 39,
+      "end_line": 40,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#generate_external_data#43-93",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "    \"\"\"\r\n// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: generate_external_data\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef generate_external_data():\r\n    \"\"\"\r\n    {\r\n        \"user_id\": {\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            ...\r\n        },\r\n        \"user_id\": {\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            ...\r\n        },\r\n        \"user_id\": {\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            \"month\" : {\"特征\": xxx, \"效率\": xxx, ...}\r\n            ...\r\n        },\r\n        ...\r\n    }\r\n    :return:\r\n    \"\"\"\r\n    if not external_data:\r\n        external_data_path = get_abs_path(agent_conf[\"external_data_path\"])\r\n\r\n        if not os.path.exists(external_data_path):\r\n            raise FileNotFoundError(f\"外部数据文件{external_data_path}不存在\")\r\n\r\n        with open(external_data_path, \"r\", encoding=\"utf-8\") as f:\r\n            for line in f.readlines()[1:]:\r\n                arr: list[str] = line.strip().split(\",\")\r\n\r\n                user_id: str = arr[0].replace('\"', \"\")\r\n                feature: str = arr[1].replace('\"', \"\")\r\n                efficiency: str = arr[2].replace('\"', \"\")\r\n                consumables: str = arr[3].replace('\"', \"\")\r\n                comparison: str = arr[4].replace('\"', \"\")\r\n                time: str = arr[5].replace('\"', \"\")\r\n\r\n                if user_id not in external_data:\r\n                    external_data[user_id] = {}\r\n\r\n                external_data[user_id][time] = {\r\n                    \"特征\": feature,\r\n                    \"效率\": efficiency,\r\n                    \"耗材\": consumables,\r\n                    \"对比\": comparison,\r\n                }\r",
+    "symbol_name": "generate_external_data",
+    "node_type": "function",
+    "start_line": 43,
+    "end_line": 93,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": "    \"\"\"\r",
+    "metadata": {
+      "part_number": "1",
+      "name": "generate_external_data",
+      "node_type": "function",
+      "start_line": 43,
+      "end_line": 93,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#fetch_external_data#97-104",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: fetch_external_data\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef fetch_external_data(user_id: str, month: str) -> str:\r\n    generate_external_data()\r\n\r\n    try:\r\n        return external_data[user_id][month]\r\n    except KeyError:\r\n        logger.warning(f\"[fetch_external_data]未能检索到用户：{user_id}在{month}的使用记录数据\")\r\n        return \"\"\r",
+    "symbol_name": "fetch_external_data",
+    "node_type": "function",
+    "start_line": 97,
+    "end_line": 104,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "user_id: str",
+      "month: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "fetch_external_data",
+      "node_type": "function",
+      "start_line": 97,
+      "end_line": 104,
+      "modifiers": [],
+      "parameters": [
+        "user_id: str",
+        "month: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_agent_tools.py#fill_context_for_report#108-109",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\agent_tools.py\n// Method/Func: fill_context_for_report\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef fill_context_for_report():\r\n    return \"fill_context_for_report已调用\"\r",
+    "symbol_name": "fill_context_for_report",
+    "node_type": "function",
+    "start_line": 108,
+    "end_line": 109,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "from utils.logger_handler import logger",
+      "from langchain_core.tools import tool",
+      "from rag.rag_service import RagSummarizeService",
+      "import random",
+      "from utils.config_handler import agent_conf",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "fill_context_for_report",
+      "node_type": "function",
+      "start_line": 108,
+      "end_line": 109,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_middleware.py#monitor_tool#13-32",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\middleware.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\middleware.py\n// Method/Func: monitor_tool\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef monitor_tool(\r\n        # 请求的数据封装\r\n        request: ToolCallRequest,\r\n        # 执行的函数本身\r\n        handler: Callable[[ToolCallRequest], ToolMessage | Command],\r\n) -> ToolMessage | Command:             # 工具执行的监控\r\n    logger.info(f\"[tool monitor]执行工具：{request.tool_call['name']}\")\r\n    logger.info(f\"[tool monitor]传入参数：{request.tool_call['args']}\")\r\n\r\n    try:\r\n        result = handler(request)\r\n        logger.info(f\"[tool monitor]工具{request.tool_call['name']}调用成功\")\r\n\r\n        if request.tool_call['name'] == \"fill_context_for_report\":\r\n            request.runtime.context[\"report\"] = True\r\n\r\n        return result\r\n    except Exception as e:\r\n        logger.error(f\"工具{request.tool_call['name']}调用失败，原因：{str(e)}\")\r\n        raise e\r",
+    "symbol_name": "monitor_tool",
+    "node_type": "function",
+    "start_line": 13,
+    "end_line": 32,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "request: ToolCallRequest",
+      "handler: Callable[[ToolCallRequest], ToolMessage | Command]"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from typing import Callable",
+      "from utils.prompt_loader import load_system_prompts, load_report_prompts",
+      "from langchain.agents import AgentState",
+      "from langchain.agents.middleware import wrap_tool_call, before_model, dynamic_prompt, ModelRequest",
+      "from langchain.tools.tool_node import ToolCallRequest",
+      "from langchain_core.messages import ToolMessage",
+      "from langgraph.runtime import Runtime",
+      "from langgraph.types import Command",
+      "from utils.logger_handler import logger"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "monitor_tool",
+      "node_type": "function",
+      "start_line": 13,
+      "end_line": 32,
+      "modifiers": [],
+      "parameters": [
+        "request: ToolCallRequest",
+        "handler: Callable[[ToolCallRequest], ToolMessage | Command]"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_middleware.py#log_before_model#36-44",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\middleware.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\middleware.py\n// Method/Func: log_before_model\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef log_before_model(\r\n        state: AgentState,          # 整个Agent智能体中的状态记录\r\n        runtime: Runtime,           # 记录了整个执行过程中的上下文信息\r\n):         # 在模型执行前输出日志\r\n    logger.info(f\"[log_before_model]即将调用模型，带有{len(state['messages'])}条消息。\")\r\n\r\n    logger.debug(f\"[log_before_model]{type(state['messages'][-1]).__name__} | {state['messages'][-1].content.strip()}\")\r\n\r\n    return None\r",
+    "symbol_name": "log_before_model",
+    "node_type": "function",
+    "start_line": 36,
+    "end_line": 44,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "state: AgentState",
+      "runtime: Runtime"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from typing import Callable",
+      "from utils.prompt_loader import load_system_prompts, load_report_prompts",
+      "from langchain.agents import AgentState",
+      "from langchain.agents.middleware import wrap_tool_call, before_model, dynamic_prompt, ModelRequest",
+      "from langchain.tools.tool_node import ToolCallRequest",
+      "from langchain_core.messages import ToolMessage",
+      "from langgraph.runtime import Runtime",
+      "from langgraph.types import Command",
+      "from utils.logger_handler import logger"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "log_before_model",
+      "node_type": "function",
+      "start_line": 36,
+      "end_line": 44,
+      "modifiers": [],
+      "parameters": [
+        "state: AgentState",
+        "runtime: Runtime"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_agent_tools_middleware.py#report_prompt_switch#48-53",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\middleware.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\agent\\tools\\middleware.py\n// Method/Func: report_prompt_switch\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef report_prompt_switch(request: ModelRequest):     # 动态切换提示词\r\n    is_report = request.runtime.context.get(\"report\", False)\r\n    if is_report:               # 是报告生成场景，返回报告生成提示词内容\r\n        return load_report_prompts()\r\n\r\n    return load_system_prompts()\r",
+    "symbol_name": "report_prompt_switch",
+    "node_type": "function",
+    "start_line": 48,
+    "end_line": 53,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "request: ModelRequest"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from typing import Callable",
+      "from utils.prompt_loader import load_system_prompts, load_report_prompts",
+      "from langchain.agents import AgentState",
+      "from langchain.agents.middleware import wrap_tool_call, before_model, dynamic_prompt, ModelRequest",
+      "from langchain.tools.tool_node import ToolCallRequest",
+      "from langchain_core.messages import ToolMessage",
+      "from langgraph.runtime import Runtime",
+      "from langgraph.types import Command",
+      "from utils.logger_handler import logger"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "report_prompt_switch",
+      "node_type": "function",
+      "start_line": 48,
+      "end_line": 53,
+      "modifiers": [],
+      "parameters": [
+        "request: ModelRequest"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_app.py#capture#30-37",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\app.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\app.py\n// Method/Func: capture\n// Type: method_complete\n// Part: 1\n// ==========================================\n        def capture(generator, cache_list):\r\n\r\n            for chunk in generator:\r\n                cache_list.append(chunk)\r\n\r\n                for char in chunk:\r\n                    time.sleep(0.01)\r\n                    yield char\r",
+    "symbol_name": "capture",
+    "node_type": "function",
+    "start_line": 30,
+    "end_line": 37,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "generator",
+      "cache_list"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import time",
+      "import streamlit as st",
+      "from agent.react_agent import ReactAgent"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "capture",
+      "node_type": "function",
+      "start_line": 30,
+      "end_line": 37,
+      "modifiers": [],
+      "parameters": [
+        "generator",
+        "cache_list"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#BaseModelFactory_skeleton#1-1",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: BaseModelFactory\n// Type: CLASS_SKELETON\n// Part: 1\n// ==========================================\nclass BaseModelFactory(ABC):\r",
+    "symbol_name": "BaseModelFactory",
+    "node_type": "class",
+    "start_line": 10,
+    "end_line": 13,
+    "language": "python",
+    "chunk_type": "class_skeleton",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "",
+    "complexity": 0,
+    "imports": [],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "name": "BaseModelFactory",
+      "node_type": "class",
+      "start_line": 10,
+      "end_line": 13,
+      "modifiers": [],
+      "extends": "ABC",
+      "implements": [],
+      "fields": [],
+      "method_names": [
+        "generator"
+      ],
+      "imports": [
+        "from abc import ABC, abstractmethod",
+        "from typing import Optional",
+        "from langchain_core.embeddings import Embeddings",
+        "from langchain_community.chat_models.tongyi import BaseChatModel",
+        "from langchain_community.embeddings import DashScopeEmbeddings",
+        "from langchain_community.chat_models.tongyi import ChatTongyi",
+        "from utils.config_handler import rag_conf"
+      ]
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#ChatModelFactory_skeleton#1-1",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: ChatModelFactory\n// Type: CLASS_SKELETON\n// Part: 1\n// ==========================================\nclass ChatModelFactory(BaseModelFactory):\r",
+    "symbol_name": "ChatModelFactory",
+    "node_type": "class",
+    "start_line": 16,
+    "end_line": 18,
+    "language": "python",
+    "chunk_type": "class_skeleton",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "",
+    "complexity": 0,
+    "imports": [],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "name": "ChatModelFactory",
+      "node_type": "class",
+      "start_line": 16,
+      "end_line": 18,
+      "modifiers": [],
+      "extends": "BaseModelFactory",
+      "implements": [],
+      "fields": [],
+      "method_names": [
+        "generator"
+      ],
+      "imports": [
+        "from abc import ABC, abstractmethod",
+        "from typing import Optional",
+        "from langchain_core.embeddings import Embeddings",
+        "from langchain_community.chat_models.tongyi import BaseChatModel",
+        "from langchain_community.embeddings import DashScopeEmbeddings",
+        "from langchain_community.chat_models.tongyi import ChatTongyi",
+        "from utils.config_handler import rag_conf"
+      ]
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#EmbeddingsFactory_skeleton#1-1",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: EmbeddingsFactory\n// Type: CLASS_SKELETON\n// Part: 1\n// ==========================================\nclass EmbeddingsFactory(BaseModelFactory):\r",
+    "symbol_name": "EmbeddingsFactory",
+    "node_type": "class",
+    "start_line": 21,
+    "end_line": 23,
+    "language": "python",
+    "chunk_type": "class_skeleton",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "",
+    "complexity": 0,
+    "imports": [],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "name": "EmbeddingsFactory",
+      "node_type": "class",
+      "start_line": 21,
+      "end_line": 23,
+      "modifiers": [],
+      "extends": "BaseModelFactory",
+      "implements": [],
+      "fields": [],
+      "method_names": [
+        "generator"
+      ],
+      "imports": [
+        "from abc import ABC, abstractmethod",
+        "from typing import Optional",
+        "from langchain_core.embeddings import Embeddings",
+        "from langchain_community.chat_models.tongyi import BaseChatModel",
+        "from langchain_community.embeddings import DashScopeEmbeddings",
+        "from langchain_community.chat_models.tongyi import ChatTongyi",
+        "from utils.config_handler import rag_conf"
+      ]
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#EmbeddingsFactory_generator#12-13",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: EmbeddingsFactory\n// Method/Func: generator\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def generator(self) -> Optional[Embeddings | BaseChatModel]:\r\n        pass\r",
+    "symbol_name": "generator",
+    "node_type": "function",
+    "start_line": 12,
+    "end_line": 13,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "EmbeddingsFactory",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from abc import ABC, abstractmethod",
+      "from typing import Optional",
+      "from langchain_core.embeddings import Embeddings",
+      "from langchain_community.chat_models.tongyi import BaseChatModel",
+      "from langchain_community.embeddings import DashScopeEmbeddings",
+      "from langchain_community.chat_models.tongyi import ChatTongyi",
+      "from utils.config_handler import rag_conf"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "generator",
+      "node_type": "function",
+      "start_line": 12,
+      "end_line": 13,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#EmbeddingsFactory_generator#17-18",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: EmbeddingsFactory\n// Method/Func: generator\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def generator(self) -> Optional[Embeddings | BaseChatModel]:\r\n        return ChatTongyi(model=rag_conf[\"chat_model_name\"])\r",
+    "symbol_name": "generator",
+    "node_type": "function",
+    "start_line": 17,
+    "end_line": 18,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "EmbeddingsFactory",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from abc import ABC, abstractmethod",
+      "from typing import Optional",
+      "from langchain_core.embeddings import Embeddings",
+      "from langchain_community.chat_models.tongyi import BaseChatModel",
+      "from langchain_community.embeddings import DashScopeEmbeddings",
+      "from langchain_community.chat_models.tongyi import ChatTongyi",
+      "from utils.config_handler import rag_conf"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "generator",
+      "node_type": "function",
+      "start_line": 17,
+      "end_line": 18,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#EmbeddingsFactory_generator#22-23",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: EmbeddingsFactory\n// Method/Func: generator\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def generator(self) -> Optional[Embeddings | BaseChatModel]:\r\n        return DashScopeEmbeddings(model=rag_conf[\"embedding_model_name\"])\r",
+    "symbol_name": "generator",
+    "node_type": "function",
+    "start_line": 22,
+    "end_line": 23,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "EmbeddingsFactory",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from abc import ABC, abstractmethod",
+      "from typing import Optional",
+      "from langchain_core.embeddings import Embeddings",
+      "from langchain_community.chat_models.tongyi import BaseChatModel",
+      "from langchain_community.embeddings import DashScopeEmbeddings",
+      "from langchain_community.chat_models.tongyi import ChatTongyi",
+      "from utils.config_handler import rag_conf"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "generator",
+      "node_type": "function",
+      "start_line": 22,
+      "end_line": 23,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#EmbeddingsFactory_generator#12-13",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: EmbeddingsFactory\n// Method/Func: generator\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def generator(self) -> Optional[Embeddings | BaseChatModel]:\r\n        pass\r",
+    "symbol_name": "generator",
+    "node_type": "function",
+    "start_line": 12,
+    "end_line": 13,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "EmbeddingsFactory",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from abc import ABC, abstractmethod",
+      "from typing import Optional",
+      "from langchain_core.embeddings import Embeddings",
+      "from langchain_community.chat_models.tongyi import BaseChatModel",
+      "from langchain_community.embeddings import DashScopeEmbeddings",
+      "from langchain_community.chat_models.tongyi import ChatTongyi",
+      "from utils.config_handler import rag_conf"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "generator",
+      "node_type": "function",
+      "start_line": 12,
+      "end_line": 13,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#EmbeddingsFactory_generator#17-18",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: EmbeddingsFactory\n// Method/Func: generator\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def generator(self) -> Optional[Embeddings | BaseChatModel]:\r\n        return ChatTongyi(model=rag_conf[\"chat_model_name\"])\r",
+    "symbol_name": "generator",
+    "node_type": "function",
+    "start_line": 17,
+    "end_line": 18,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "EmbeddingsFactory",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from abc import ABC, abstractmethod",
+      "from typing import Optional",
+      "from langchain_core.embeddings import Embeddings",
+      "from langchain_community.chat_models.tongyi import BaseChatModel",
+      "from langchain_community.embeddings import DashScopeEmbeddings",
+      "from langchain_community.chat_models.tongyi import ChatTongyi",
+      "from utils.config_handler import rag_conf"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "generator",
+      "node_type": "function",
+      "start_line": 17,
+      "end_line": 18,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_model_factory.py#EmbeddingsFactory_generator#22-23",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\model\\factory.py\n// Class: EmbeddingsFactory\n// Method/Func: generator\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def generator(self) -> Optional[Embeddings | BaseChatModel]:\r\n        return DashScopeEmbeddings(model=rag_conf[\"embedding_model_name\"])\r",
+    "symbol_name": "generator",
+    "node_type": "function",
+    "start_line": 22,
+    "end_line": 23,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "EmbeddingsFactory",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from abc import ABC, abstractmethod",
+      "from typing import Optional",
+      "from langchain_core.embeddings import Embeddings",
+      "from langchain_community.chat_models.tongyi import BaseChatModel",
+      "from langchain_community.embeddings import DashScopeEmbeddings",
+      "from langchain_community.chat_models.tongyi import ChatTongyi",
+      "from utils.config_handler import rag_conf"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "generator",
+      "node_type": "function",
+      "start_line": 22,
+      "end_line": 23,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService_skeleton#1-1",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Type: CLASS_SKELETON\n// Part: 1\n// ==========================================\nclass RagSummarizeService(object):\r",
+    "symbol_name": "RagSummarizeService",
+    "node_type": "class",
+    "start_line": 20,
+    "end_line": 51,
+    "language": "python",
+    "chunk_type": "class_skeleton",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "",
+    "complexity": 0,
+    "imports": [],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "name": "RagSummarizeService",
+      "node_type": "class",
+      "start_line": 20,
+      "end_line": 51,
+      "modifiers": [],
+      "extends": "object",
+      "implements": [],
+      "fields": [],
+      "method_names": [
+        "__init__",
+        "_init_chain",
+        "retriever_docs",
+        "rag_summarize"
+      ],
+      "imports": [
+        "from langchain_core.documents import Document",
+        "from langchain_core.output_parsers import StrOutputParser",
+        "from rag.vector_store import VectorStoreService",
+        "from utils.prompt_loader import load_rag_prompts",
+        "from langchain_core.prompts import PromptTemplate",
+        "from model.factory import chat_model"
+      ]
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#print_prompt#13-17",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Method/Func: print_prompt\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef print_prompt(prompt):\r\n    print(\"=\"*20)\r\n    print(prompt.to_string())\r\n    print(\"=\"*20)\r\n    return prompt\r",
+    "symbol_name": "print_prompt",
+    "node_type": "function",
+    "start_line": 13,
+    "end_line": 17,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "prompt"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "print_prompt",
+      "node_type": "function",
+      "start_line": 13,
+      "end_line": 17,
+      "modifiers": [],
+      "parameters": [
+        "prompt"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService___init__#21-27",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: __init__\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def __init__(self):\r\n        self.vector_store = VectorStoreService()\r\n        self.retriever = self.vector_store.get_retriever()\r\n        self.prompt_text = load_rag_prompts()\r\n        self.prompt_template = PromptTemplate.from_template(self.prompt_text)\r\n        self.model = chat_model\r\n        self.chain = self._init_chain()\r",
+    "symbol_name": "__init__",
+    "node_type": "function",
+    "start_line": 21,
+    "end_line": 27,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "__init__",
+      "node_type": "function",
+      "start_line": 21,
+      "end_line": 27,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService__init_chain#29-31",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: _init_chain\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def _init_chain(self):\r\n        chain = self.prompt_template | print_prompt | self.model | StrOutputParser()\r\n        return chain\r",
+    "symbol_name": "_init_chain",
+    "node_type": "function",
+    "start_line": 29,
+    "end_line": 31,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "_init_chain",
+      "node_type": "function",
+      "start_line": 29,
+      "end_line": 31,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService_retriever_docs#33-34",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: retriever_docs\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def retriever_docs(self, query: str) -> list[Document]:\r\n        return self.retriever.invoke(query)\r",
+    "symbol_name": "retriever_docs",
+    "node_type": "function",
+    "start_line": 33,
+    "end_line": 34,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [
+      "query: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "retriever_docs",
+      "node_type": "function",
+      "start_line": 33,
+      "end_line": 34,
+      "modifiers": [],
+      "parameters": [
+        "query: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService_rag_summarize#36-51",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: rag_summarize\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def rag_summarize(self, query: str) -> str:\r\n\r\n        context_docs = self.retriever_docs(query)\r\n\r\n        context = \"\"\r\n        counter = 0\r\n        for doc in context_docs:\r\n            counter += 1\r\n            context += f\"【参考资料{counter}】: 参考资料：{doc.page_content} | 参考元数据：{doc.metadata}\\n\"\r\n\r\n        return self.chain.invoke(\r\n            {\r\n                \"input\": query,\r\n                \"context\": context,\r\n            }\r\n        )\r",
+    "symbol_name": "rag_summarize",
+    "node_type": "function",
+    "start_line": 36,
+    "end_line": 51,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [
+      "query: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "rag_summarize",
+      "node_type": "function",
+      "start_line": 36,
+      "end_line": 51,
+      "modifiers": [],
+      "parameters": [
+        "query: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService___init__#21-27",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: __init__\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def __init__(self):\r\n        self.vector_store = VectorStoreService()\r\n        self.retriever = self.vector_store.get_retriever()\r\n        self.prompt_text = load_rag_prompts()\r\n        self.prompt_template = PromptTemplate.from_template(self.prompt_text)\r\n        self.model = chat_model\r\n        self.chain = self._init_chain()\r",
+    "symbol_name": "__init__",
+    "node_type": "function",
+    "start_line": 21,
+    "end_line": 27,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "__init__",
+      "node_type": "function",
+      "start_line": 21,
+      "end_line": 27,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService__init_chain#29-31",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: _init_chain\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def _init_chain(self):\r\n        chain = self.prompt_template | print_prompt | self.model | StrOutputParser()\r\n        return chain\r",
+    "symbol_name": "_init_chain",
+    "node_type": "function",
+    "start_line": 29,
+    "end_line": 31,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "_init_chain",
+      "node_type": "function",
+      "start_line": 29,
+      "end_line": 31,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService_retriever_docs#33-34",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: retriever_docs\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def retriever_docs(self, query: str) -> list[Document]:\r\n        return self.retriever.invoke(query)\r",
+    "symbol_name": "retriever_docs",
+    "node_type": "function",
+    "start_line": 33,
+    "end_line": 34,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [
+      "query: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "retriever_docs",
+      "node_type": "function",
+      "start_line": 33,
+      "end_line": 34,
+      "modifiers": [],
+      "parameters": [
+        "query: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_rag_service.py#RagSummarizeService_rag_summarize#36-51",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\rag_service.py\n// Class: RagSummarizeService\n// Method/Func: rag_summarize\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def rag_summarize(self, query: str) -> str:\r\n\r\n        context_docs = self.retriever_docs(query)\r\n\r\n        context = \"\"\r\n        counter = 0\r\n        for doc in context_docs:\r\n            counter += 1\r\n            context += f\"【参考资料{counter}】: 参考资料：{doc.page_content} | 参考元数据：{doc.metadata}\\n\"\r\n\r\n        return self.chain.invoke(\r\n            {\r\n                \"input\": query,\r\n                \"context\": context,\r\n            }\r\n        )\r",
+    "symbol_name": "rag_summarize",
+    "node_type": "function",
+    "start_line": 36,
+    "end_line": 51,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "RagSummarizeService",
+    "modifiers": [],
+    "parameters": [
+      "query: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_core.documents import Document",
+      "from langchain_core.output_parsers import StrOutputParser",
+      "from rag.vector_store import VectorStoreService",
+      "from utils.prompt_loader import load_rag_prompts",
+      "from langchain_core.prompts import PromptTemplate",
+      "from model.factory import chat_model"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "rag_summarize",
+      "node_type": "function",
+      "start_line": 36,
+      "end_line": 51,
+      "modifiers": [],
+      "parameters": [
+        "query: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_skeleton#1-1",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Type: CLASS_SKELETON\n// Part: 1\n// ==========================================\nclass VectorStoreService:\r",
+    "symbol_name": "VectorStoreService",
+    "node_type": "class",
+    "start_line": 12,
+    "end_line": 100,
+    "language": "python",
+    "chunk_type": "class_skeleton",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "",
+    "complexity": 0,
+    "imports": [],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "name": "VectorStoreService",
+      "node_type": "class",
+      "start_line": 12,
+      "end_line": 100,
+      "modifiers": [],
+      "extends": null,
+      "implements": [],
+      "fields": [],
+      "method_names": [
+        "__init__",
+        "get_retriever",
+        "load_document",
+        "check_md5_hex",
+        "save_md5_hex",
+        "get_file_documents"
+      ],
+      "imports": [
+        "from langchain_chroma import Chroma",
+        "from langchain_core.documents import Document",
+        "from utils.config_handler import chroma_conf",
+        "from model.factory import embed_model",
+        "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+        "from utils.path_tool import get_abs_path",
+        "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+        "from utils.logger_handler import logger",
+        "import os"
+      ]
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService___init__#13-25",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: __init__\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def __init__(self):\r\n        self.vector_store = Chroma(\r\n            collection_name=chroma_conf[\"collection_name\"],\r\n            embedding_function=embed_model,\r\n            persist_directory=chroma_conf[\"persist_directory\"],\r\n        )\r\n\r\n        self.spliter = RecursiveCharacterTextSplitter(\r\n            chunk_size=chroma_conf[\"chunk_size\"],\r\n            chunk_overlap=chroma_conf[\"chunk_overlap\"],\r\n            separators=chroma_conf[\"separators\"],\r\n            length_function=len,\r\n        )\r",
+    "symbol_name": "__init__",
+    "node_type": "function",
+    "start_line": 13,
+    "end_line": 25,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "__init__",
+      "node_type": "function",
+      "start_line": 13,
+      "end_line": 25,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_get_retriever#27-28",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: get_retriever\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def get_retriever(self):\r\n        return self.vector_store.as_retriever(search_kwargs={\"k\": chroma_conf[\"k\"]})\r",
+    "symbol_name": "get_retriever",
+    "node_type": "function",
+    "start_line": 27,
+    "end_line": 28,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_retriever",
+      "node_type": "function",
+      "start_line": 27,
+      "end_line": 28,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_load_document#30-100",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "        \"\"\"\r\n// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: load_document\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def load_document(self):\r\n        \"\"\"\r\n        从数据文件夹内读取数据文件，转为向量存入向量库\r\n        要计算文件的MD5做去重\r\n        :return: None\r\n        \"\"\"\r\n\r\n        def check_md5_hex(md5_for_check: str):\r\n            if not os.path.exists(get_abs_path(chroma_conf[\"md5_hex_store\"])):\r\n                # 创建文件\r\n                open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"w\", encoding=\"utf-8\").close()\r\n                return False            # md5 没处理过\r\n\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"r\", encoding=\"utf-8\") as f:\r\n                for line in f.readlines():\r\n                    line = line.strip()\r\n                    if line == md5_for_check:\r\n                        return True     # md5 处理过\r\n\r\n                return False            # md5 没处理过\r\n\r\n        def save_md5_hex(md5_for_check: str):\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"a\", encoding=\"utf-8\") as f:\r\n                f.write(md5_for_check + \"\\n\")\r\n\r\n        def get_file_documents(read_path: str):\r\n            if read_path.endswith(\"txt\"):\r\n                return txt_loader(read_path)\r\n\r\n            if read_path.endswith(\"pdf\"):\r\n                return pdf_loader(read_path)\r\n\r\n            return []\r\n\r\n        allowed_files_path: list[str] = listdir_with_allowed_type(\r\n            get_abs_path(chroma_conf[\"data_path\"]),\r\n            tuple(chroma_conf[\"allow_knowledge_file_type\"]),\r\n        )\r\n\r\n        for path in allowed_files_path:\r\n            # 获取文件的MD5\r\n            md5_hex = get_file_md5_hex(path)\r\n\r\n            if check_md5_hex(md5_hex):\r\n                logger.info(f\"[加载知识库]{path}内容已经存在知识库内，跳过\")\r\n                continue\r\n\r\n            try:\r\n                documents: list[Document] = get_file_documents(path)\r\n\r\n                if not documents:\r\n                    logger.warning(f\"[加载知识库]{path}内没有有效文本内容，跳过\")\r\n                    continue\r\n\r\n                split_document: list[Document] = self.spliter.split_documents(documents)\r\n\r\n                if not split_document:\r\n                    logger.warning(f\"[加载知识库]{path}分片后没有有效文本内容，跳过\")\r\n                    continue\r\n\r\n                # 将内容存入向量库\r\n                self.vector_store.add_documents(split_document)\r\n\r\n                # 记录这个已经处理好的文件的md5，避免下次重复加载\r\n                save_md5_hex(md5_hex)\r\n\r\n                logger.info(f\"[加载知识库]{path} 内容加载成功\")\r\n            except Exception as e:\r\n                # exc_info为True会记录详细的报错堆栈，如果为False仅记录报错信息本身\r\n                logger.error(f\"[加载知识库]{path}加载失败：{str(e)}\", exc_info=True)\r\n                continue\r",
+    "symbol_name": "load_document",
+    "node_type": "function",
+    "start_line": 30,
+    "end_line": 100,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": "        \"\"\"\r",
+    "metadata": {
+      "part_number": "1",
+      "name": "load_document",
+      "node_type": "function",
+      "start_line": 30,
+      "end_line": 100,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_check_md5_hex#37-49",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: check_md5_hex\n// Type: method_complete\n// Part: 1\n// ==========================================\n        def check_md5_hex(md5_for_check: str):\r\n            if not os.path.exists(get_abs_path(chroma_conf[\"md5_hex_store\"])):\r\n                # 创建文件\r\n                open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"w\", encoding=\"utf-8\").close()\r\n                return False            # md5 没处理过\r\n\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"r\", encoding=\"utf-8\") as f:\r\n                for line in f.readlines():\r\n                    line = line.strip()\r\n                    if line == md5_for_check:\r\n                        return True     # md5 处理过\r\n\r\n                return False            # md5 没处理过\r",
+    "symbol_name": "check_md5_hex",
+    "node_type": "function",
+    "start_line": 37,
+    "end_line": 49,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [
+      "md5_for_check: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "check_md5_hex",
+      "node_type": "function",
+      "start_line": 37,
+      "end_line": 49,
+      "modifiers": [],
+      "parameters": [
+        "md5_for_check: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 1
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_save_md5_hex#51-53",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: save_md5_hex\n// Type: method_complete\n// Part: 1\n// ==========================================\n        def save_md5_hex(md5_for_check: str):\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"a\", encoding=\"utf-8\") as f:\r\n                f.write(md5_for_check + \"\\n\")\r",
+    "symbol_name": "save_md5_hex",
+    "node_type": "function",
+    "start_line": 51,
+    "end_line": 53,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [
+      "md5_for_check: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "save_md5_hex",
+      "node_type": "function",
+      "start_line": 51,
+      "end_line": 53,
+      "modifiers": [],
+      "parameters": [
+        "md5_for_check: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 1
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_get_file_documents#55-62",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: get_file_documents\n// Type: method_complete\n// Part: 1\n// ==========================================\n        def get_file_documents(read_path: str):\r\n            if read_path.endswith(\"txt\"):\r\n                return txt_loader(read_path)\r\n\r\n            if read_path.endswith(\"pdf\"):\r\n                return pdf_loader(read_path)\r\n\r\n            return []\r",
+    "symbol_name": "get_file_documents",
+    "node_type": "function",
+    "start_line": 55,
+    "end_line": 62,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [
+      "read_path: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_file_documents",
+      "node_type": "function",
+      "start_line": 55,
+      "end_line": 62,
+      "modifiers": [],
+      "parameters": [
+        "read_path: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 1
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService___init__#13-25",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: __init__\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def __init__(self):\r\n        self.vector_store = Chroma(\r\n            collection_name=chroma_conf[\"collection_name\"],\r\n            embedding_function=embed_model,\r\n            persist_directory=chroma_conf[\"persist_directory\"],\r\n        )\r\n\r\n        self.spliter = RecursiveCharacterTextSplitter(\r\n            chunk_size=chroma_conf[\"chunk_size\"],\r\n            chunk_overlap=chroma_conf[\"chunk_overlap\"],\r\n            separators=chroma_conf[\"separators\"],\r\n            length_function=len,\r\n        )\r",
+    "symbol_name": "__init__",
+    "node_type": "function",
+    "start_line": 13,
+    "end_line": 25,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "__init__",
+      "node_type": "function",
+      "start_line": 13,
+      "end_line": 25,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_get_retriever#27-28",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: get_retriever\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def get_retriever(self):\r\n        return self.vector_store.as_retriever(search_kwargs={\"k\": chroma_conf[\"k\"]})\r",
+    "symbol_name": "get_retriever",
+    "node_type": "function",
+    "start_line": 27,
+    "end_line": 28,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_retriever",
+      "node_type": "function",
+      "start_line": 27,
+      "end_line": 28,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_load_document#30-100",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "        \"\"\"\r\n// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: load_document\n// Type: method_complete\n// Part: 1\n// ==========================================\n    def load_document(self):\r\n        \"\"\"\r\n        从数据文件夹内读取数据文件，转为向量存入向量库\r\n        要计算文件的MD5做去重\r\n        :return: None\r\n        \"\"\"\r\n\r\n        def check_md5_hex(md5_for_check: str):\r\n            if not os.path.exists(get_abs_path(chroma_conf[\"md5_hex_store\"])):\r\n                # 创建文件\r\n                open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"w\", encoding=\"utf-8\").close()\r\n                return False            # md5 没处理过\r\n\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"r\", encoding=\"utf-8\") as f:\r\n                for line in f.readlines():\r\n                    line = line.strip()\r\n                    if line == md5_for_check:\r\n                        return True     # md5 处理过\r\n\r\n                return False            # md5 没处理过\r\n\r\n        def save_md5_hex(md5_for_check: str):\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"a\", encoding=\"utf-8\") as f:\r\n                f.write(md5_for_check + \"\\n\")\r\n\r\n        def get_file_documents(read_path: str):\r\n            if read_path.endswith(\"txt\"):\r\n                return txt_loader(read_path)\r\n\r\n            if read_path.endswith(\"pdf\"):\r\n                return pdf_loader(read_path)\r\n\r\n            return []\r\n\r\n        allowed_files_path: list[str] = listdir_with_allowed_type(\r\n            get_abs_path(chroma_conf[\"data_path\"]),\r\n            tuple(chroma_conf[\"allow_knowledge_file_type\"]),\r\n        )\r\n\r\n        for path in allowed_files_path:\r\n            # 获取文件的MD5\r\n            md5_hex = get_file_md5_hex(path)\r\n\r\n            if check_md5_hex(md5_hex):\r\n                logger.info(f\"[加载知识库]{path}内容已经存在知识库内，跳过\")\r\n                continue\r\n\r\n            try:\r\n                documents: list[Document] = get_file_documents(path)\r\n\r\n                if not documents:\r\n                    logger.warning(f\"[加载知识库]{path}内没有有效文本内容，跳过\")\r\n                    continue\r\n\r\n                split_document: list[Document] = self.spliter.split_documents(documents)\r\n\r\n                if not split_document:\r\n                    logger.warning(f\"[加载知识库]{path}分片后没有有效文本内容，跳过\")\r\n                    continue\r\n\r\n                # 将内容存入向量库\r\n                self.vector_store.add_documents(split_document)\r\n\r\n                # 记录这个已经处理好的文件的md5，避免下次重复加载\r\n                save_md5_hex(md5_hex)\r\n\r\n                logger.info(f\"[加载知识库]{path} 内容加载成功\")\r\n            except Exception as e:\r\n                # exc_info为True会记录详细的报错堆栈，如果为False仅记录报错信息本身\r\n                logger.error(f\"[加载知识库]{path}加载失败：{str(e)}\", exc_info=True)\r\n                continue\r",
+    "symbol_name": "load_document",
+    "node_type": "function",
+    "start_line": 30,
+    "end_line": 100,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": "        \"\"\"\r",
+    "metadata": {
+      "part_number": "1",
+      "name": "load_document",
+      "node_type": "function",
+      "start_line": 30,
+      "end_line": 100,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_check_md5_hex#37-49",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: check_md5_hex\n// Type: method_complete\n// Part: 1\n// ==========================================\n        def check_md5_hex(md5_for_check: str):\r\n            if not os.path.exists(get_abs_path(chroma_conf[\"md5_hex_store\"])):\r\n                # 创建文件\r\n                open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"w\", encoding=\"utf-8\").close()\r\n                return False            # md5 没处理过\r\n\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"r\", encoding=\"utf-8\") as f:\r\n                for line in f.readlines():\r\n                    line = line.strip()\r\n                    if line == md5_for_check:\r\n                        return True     # md5 处理过\r\n\r\n                return False            # md5 没处理过\r",
+    "symbol_name": "check_md5_hex",
+    "node_type": "function",
+    "start_line": 37,
+    "end_line": 49,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [
+      "md5_for_check: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "check_md5_hex",
+      "node_type": "function",
+      "start_line": 37,
+      "end_line": 49,
+      "modifiers": [],
+      "parameters": [
+        "md5_for_check: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 1
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_save_md5_hex#51-53",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: save_md5_hex\n// Type: method_complete\n// Part: 1\n// ==========================================\n        def save_md5_hex(md5_for_check: str):\r\n            with open(get_abs_path(chroma_conf[\"md5_hex_store\"]), \"a\", encoding=\"utf-8\") as f:\r\n                f.write(md5_for_check + \"\\n\")\r",
+    "symbol_name": "save_md5_hex",
+    "node_type": "function",
+    "start_line": 51,
+    "end_line": 53,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [
+      "md5_for_check: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "save_md5_hex",
+      "node_type": "function",
+      "start_line": 51,
+      "end_line": 53,
+      "modifiers": [],
+      "parameters": [
+        "md5_for_check: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 1
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_rag_vector_store.py#VectorStoreService_get_file_documents#55-62",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\rag\\vector_store.py\n// Class: VectorStoreService\n// Method/Func: get_file_documents\n// Type: method_complete\n// Part: 1\n// ==========================================\n        def get_file_documents(read_path: str):\r\n            if read_path.endswith(\"txt\"):\r\n                return txt_loader(read_path)\r\n\r\n            if read_path.endswith(\"pdf\"):\r\n                return pdf_loader(read_path)\r\n\r\n            return []\r",
+    "symbol_name": "get_file_documents",
+    "node_type": "function",
+    "start_line": 55,
+    "end_line": 62,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": "VectorStoreService",
+    "modifiers": [],
+    "parameters": [
+      "read_path: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from langchain_chroma import Chroma",
+      "from langchain_core.documents import Document",
+      "from utils.config_handler import chroma_conf",
+      "from model.factory import embed_model",
+      "from langchain_text_splitters import RecursiveCharacterTextSplitter",
+      "from utils.path_tool import get_abs_path",
+      "from utils.file_handler import pdf_loader, txt_loader, listdir_with_allowed_type, get_file_md5_hex",
+      "from utils.logger_handler import logger",
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_file_documents",
+      "node_type": "function",
+      "start_line": 55,
+      "end_line": 62,
+      "modifiers": [],
+      "parameters": [
+        "read_path: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 1
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_config_handler.py#load_rag_config#9-11",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py\n// Method/Func: load_rag_config\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef load_rag_config(config_path: str=get_abs_path(\"config/rag.yml\"), encoding: str=\"utf-8\"):\r\n    with open(config_path, \"r\", encoding=encoding) as f:\r\n        return yaml.load(f, Loader=yaml.FullLoader)\r",
+    "symbol_name": "load_rag_config",
+    "node_type": "function",
+    "start_line": 9,
+    "end_line": 11,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import yaml",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "load_rag_config",
+      "node_type": "function",
+      "start_line": 9,
+      "end_line": 11,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_config_handler.py#load_chroma_config#14-16",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py\n// Method/Func: load_chroma_config\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef load_chroma_config(config_path: str=get_abs_path(\"config/chroma.yml\"), encoding: str=\"utf-8\"):\r\n    with open(config_path, \"r\", encoding=encoding) as f:\r\n        return yaml.load(f, Loader=yaml.FullLoader)\r",
+    "symbol_name": "load_chroma_config",
+    "node_type": "function",
+    "start_line": 14,
+    "end_line": 16,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import yaml",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "load_chroma_config",
+      "node_type": "function",
+      "start_line": 14,
+      "end_line": 16,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_config_handler.py#load_prompts_config#19-21",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py\n// Method/Func: load_prompts_config\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef load_prompts_config(config_path: str=get_abs_path(\"config/prompts.yml\"), encoding: str=\"utf-8\"):\r\n    with open(config_path, \"r\", encoding=encoding) as f:\r\n        return yaml.load(f, Loader=yaml.FullLoader)\r",
+    "symbol_name": "load_prompts_config",
+    "node_type": "function",
+    "start_line": 19,
+    "end_line": 21,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import yaml",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "load_prompts_config",
+      "node_type": "function",
+      "start_line": 19,
+      "end_line": 21,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_config_handler.py#load_agent_config#24-26",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\config_handler.py\n// Method/Func: load_agent_config\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef load_agent_config(config_path: str=get_abs_path(\"config/agent.yml\"), encoding: str=\"utf-8\"):\r\n    with open(config_path, \"r\", encoding=encoding) as f:\r\n        return yaml.load(f, Loader=yaml.FullLoader)\r",
+    "symbol_name": "load_agent_config",
+    "node_type": "function",
+    "start_line": 24,
+    "end_line": 26,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import yaml",
+      "from utils.path_tool import get_abs_path"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "load_agent_config",
+      "node_type": "function",
+      "start_line": 24,
+      "end_line": 26,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_file_handler.py#get_file_md5_hex#8-37",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py\n// Method/Func: get_file_md5_hex\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_file_md5_hex(filepath: str):     # 获取文件的md5的十六进制字符串\r\n\r\n    if not os.path.exists(filepath):\r\n        logger.error(f\"[md5计算]文件{filepath}不存在\")\r\n        return\r\n\r\n    if not os.path.isfile(filepath):\r\n        logger.error(f\"[md5计算]路径{filepath}不是文件\")\r\n        return\r\n\r\n    md5_obj = hashlib.md5()\r\n\r\n    chunk_size = 4096       # 4KB分片，避免文件过大爆内存\r\n    try:\r\n        with open(filepath, \"rb\") as f:     # 必须二进制读取\r\n            while chunk := f.read(chunk_size):\r\n                md5_obj.update(chunk)\r\n\r\n            \"\"\"\r\n            chunk = f.read(chunk_size)\r\n            while chunk:\r\n                \r\n                md5_obj.update(chunk)\r\n                chunk = f.read(chunk_size)\r\n            \"\"\"\r\n            md5_hex = md5_obj.hexdigest()\r\n            return md5_hex\r\n    except Exception as e:\r\n        logger.error(f\"计算文件{filepath}md5失败，{str(e)}\")\r\n        return None\r",
+    "symbol_name": "get_file_md5_hex",
+    "node_type": "function",
+    "start_line": 8,
+    "end_line": 37,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "filepath: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "import hashlib",
+      "from utils.logger_handler import logger",
+      "from langchain_core.documents import Document",
+      "from langchain_community.document_loaders import PyPDFLoader, TextLoader"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_file_md5_hex",
+      "node_type": "function",
+      "start_line": 8,
+      "end_line": 37,
+      "modifiers": [],
+      "parameters": [
+        "filepath: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_file_handler.py#listdir_with_allowed_type#40-51",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py\n// Method/Func: listdir_with_allowed_type\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef listdir_with_allowed_type(path: str, allowed_types: tuple[str]):        # 返回文件夹内的文件列表（允许的文件后缀）\r\n    files = []\r\n\r\n    if not os.path.isdir(path):\r\n        logger.error(f\"[listdir_with_allowed_type]{path}不是文件夹\")\r\n        return allowed_types\r\n\r\n    for f in os.listdir(path):\r\n        if f.endswith(allowed_types):\r\n            files.append(os.path.join(path, f))\r\n\r\n    return tuple(files)\r",
+    "symbol_name": "listdir_with_allowed_type",
+    "node_type": "function",
+    "start_line": 40,
+    "end_line": 51,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "path: str",
+      "allowed_types: tuple[str]"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "import hashlib",
+      "from utils.logger_handler import logger",
+      "from langchain_core.documents import Document",
+      "from langchain_community.document_loaders import PyPDFLoader, TextLoader"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "listdir_with_allowed_type",
+      "node_type": "function",
+      "start_line": 40,
+      "end_line": 51,
+      "modifiers": [],
+      "parameters": [
+        "path: str",
+        "allowed_types: tuple[str]"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_file_handler.py#pdf_loader#54-55",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py\n// Method/Func: pdf_loader\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef pdf_loader(filepath: str, passwd=None) -> list[Document]:\r\n    return PyPDFLoader(filepath, passwd).load()\r",
+    "symbol_name": "pdf_loader",
+    "node_type": "function",
+    "start_line": 54,
+    "end_line": 55,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "filepath: str",
+      "passwd=None"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "import hashlib",
+      "from utils.logger_handler import logger",
+      "from langchain_core.documents import Document",
+      "from langchain_community.document_loaders import PyPDFLoader, TextLoader"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "pdf_loader",
+      "node_type": "function",
+      "start_line": 54,
+      "end_line": 55,
+      "modifiers": [],
+      "parameters": [
+        "filepath: str",
+        "passwd=None"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_file_handler.py#txt_loader#58-59",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\file_handler.py\n// Method/Func: txt_loader\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef txt_loader(filepath: str) -> list[Document]:\r\n    return TextLoader(filepath, encoding=\"utf-8\").load()\r",
+    "symbol_name": "txt_loader",
+    "node_type": "function",
+    "start_line": 58,
+    "end_line": 59,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "filepath: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os",
+      "import hashlib",
+      "from utils.logger_handler import logger",
+      "from langchain_core.documents import Document",
+      "from langchain_community.document_loaders import PyPDFLoader, TextLoader"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "txt_loader",
+      "node_type": "function",
+      "start_line": 58,
+      "end_line": 59,
+      "modifiers": [],
+      "parameters": [
+        "filepath: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_logger_handler.py#get_logger#18-48",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\logger_handler.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\logger_handler.py\n// Method/Func: get_logger\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_logger(\r\n        name: str = \"agent\",\r\n        console_level: int = logging.INFO,\r\n        file_level: int = logging.DEBUG,\r\n        log_file = None,\r\n) -> logging.Logger:\r\n    logger = logging.getLogger(name)\r\n    logger.setLevel(logging.DEBUG)\r\n\r\n    # 避免重复添加Handler\r\n    if logger.handlers:\r\n        return logger\r\n\r\n    # 控制台Handler\r\n    console_handler = logging.StreamHandler()\r\n    console_handler.setLevel(console_level)\r\n    console_handler.setFormatter(DEFAULT_LOG_FORMAT)\r\n\r\n    logger.addHandler(console_handler)\r\n\r\n    # 文件Handler\r\n    if not log_file:        # 日志文件的存放路径\r\n        log_file = os.path.join(LOG_ROOT, f\"{name}_{datetime.now().strftime('%Y%m%d')}.log\")\r\n\r\n    file_handler = logging.FileHandler(log_file, encoding='utf-8')\r\n    file_handler.setLevel(file_level)\r\n    file_handler.setFormatter(DEFAULT_LOG_FORMAT)\r\n\r\n    logger.addHandler(file_handler)\r\n\r\n    return logger\r",
+    "symbol_name": "get_logger",
+    "node_type": "function",
+    "start_line": 18,
+    "end_line": 48,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "log_file = None"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import logging",
+      "from utils.path_tool import get_abs_path",
+      "import os",
+      "from datetime import datetime"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "get_logger",
+      "node_type": "function",
+      "start_line": 18,
+      "end_line": 48,
+      "modifiers": [],
+      "parameters": [
+        "log_file = None"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_path_tool.py#get_project_root#7-19",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\path_tool.py",
+    "code_content": "    \"\"\"\r\n// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\path_tool.py\n// Method/Func: get_project_root\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_project_root() -> str:\r\n    \"\"\"\r\n    获取工程所在的根目录\r\n    :return: 字符串根目录\r\n    \"\"\"\r\n    # 当前文件的绝对路径\r\n    current_file = os.path.abspath(__file__)\r\n    # 获取工程的根目录，先获取文件所在的文件夹绝对路径\r\n    current_dir = os.path.dirname(current_file)\r\n    # 获取工程根目录\r\n    project_root = os.path.dirname(current_dir)\r\n\r\n    return project_root\r",
+    "symbol_name": "get_project_root",
+    "node_type": "function",
+    "start_line": 7,
+    "end_line": 19,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": "    \"\"\"\r",
+    "metadata": {
+      "part_number": "1",
+      "name": "get_project_root",
+      "node_type": "function",
+      "start_line": 7,
+      "end_line": 19,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_path_tool.py#get_abs_path#22-29",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\path_tool.py",
+    "code_content": "    \"\"\"\r\n// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\path_tool.py\n// Method/Func: get_abs_path\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef get_abs_path(relative_path: str) -> str:\r\n    \"\"\"\r\n    传递相对路径，得到绝对路径\r\n    :param relative_path: 相对领\r\n    :return: 绝对路径\r\n    \"\"\"\r\n    project_root = get_project_root()\r\n    return os.path.join(project_root, relative_path)\r",
+    "symbol_name": "get_abs_path",
+    "node_type": "function",
+    "start_line": 22,
+    "end_line": 29,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [
+      "relative_path: str"
+    ],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "import os"
+    ],
+    "calls": [],
+    "doc_comment": "    \"\"\"\r",
+    "metadata": {
+      "part_number": "1",
+      "name": "get_abs_path",
+      "node_type": "function",
+      "start_line": 22,
+      "end_line": 29,
+      "modifiers": [],
+      "parameters": [
+        "relative_path: str"
+      ],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_prompt_loader.py#load_system_prompts#6-17",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\prompt_loader.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\prompt_loader.py\n// Method/Func: load_system_prompts\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef load_system_prompts():\r\n    try:\r\n        system_prompt_path = get_abs_path(prompts_conf[\"main_prompt_path\"])\r\n    except KeyError as e:\r\n        logger.error(f\"[load_system_prompts]在yaml配置项中没有main_prompt_path配置项\")\r\n        raise e\r\n\r\n    try:\r\n        return open(system_prompt_path, \"r\", encoding=\"utf-8\").read()\r\n    except Exception as e:\r\n        logger.error(f\"[load_system_prompts]解析系统提示词出错，{str(e)}\")\r\n        raise e\r",
+    "symbol_name": "load_system_prompts",
+    "node_type": "function",
+    "start_line": 6,
+    "end_line": 17,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from utils.config_handler import prompts_conf",
+      "from utils.path_tool import get_abs_path",
+      "from utils.logger_handler import logger"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "load_system_prompts",
+      "node_type": "function",
+      "start_line": 6,
+      "end_line": 17,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_prompt_loader.py#load_rag_prompts#20-31",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\prompt_loader.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\prompt_loader.py\n// Method/Func: load_rag_prompts\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef load_rag_prompts():\r\n    try:\r\n        rag_prompt_path = get_abs_path(prompts_conf[\"rag_summarize_prompt_path\"])\r\n    except KeyError as e:\r\n        logger.error(f\"[load_rag_prompts]在yaml配置项中没有rag_summarize_prompt_path配置项\")\r\n        raise e\r\n\r\n    try:\r\n        return open(rag_prompt_path, \"r\", encoding=\"utf-8\").read()\r\n    except Exception as e:\r\n        logger.error(f\"[load_rag_prompts]解析RAG总结提示词出错，{str(e)}\")\r\n        raise e\r",
+    "symbol_name": "load_rag_prompts",
+    "node_type": "function",
+    "start_line": 20,
+    "end_line": 31,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from utils.config_handler import prompts_conf",
+      "from utils.path_tool import get_abs_path",
+      "from utils.logger_handler import logger"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "load_rag_prompts",
+      "node_type": "function",
+      "start_line": 20,
+      "end_line": 31,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  },
+  {
+    "chunk_id": "G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_19_source_utils_prompt_loader.py#load_report_prompts#34-45",
+    "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\prompt_loader.py",
+    "code_content": "// File: G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\19\\source\\utils\\prompt_loader.py\n// Method/Func: load_report_prompts\n// Type: method_complete\n// Part: 1\n// ==========================================\ndef load_report_prompts():\r\n    try:\r\n        report_prompt_path = get_abs_path(prompts_conf[\"report_prompt_path\"])\r\n    except KeyError as e:\r\n        logger.error(f\"[load_report_prompts]在yaml配置项中没有report_prompt_path配置项\")\r\n        raise e\r\n\r\n    try:\r\n        return open(report_prompt_path, \"r\", encoding=\"utf-8\").read()\r\n    except Exception as e:\r\n        logger.error(f\"[load_report_prompts]解析报告生成提示词出错，{str(e)}\")\r\n        raise e\r",
+    "symbol_name": "load_report_prompts",
+    "node_type": "function",
+    "start_line": 34,
+    "end_line": 45,
+    "language": "python",
+    "chunk_type": "method_complete",
+    "class_name": null,
+    "modifiers": [],
+    "parameters": [],
+    "return_type": "-> None",
+    "complexity": 0,
+    "imports": [
+      "from utils.config_handler import prompts_conf",
+      "from utils.path_tool import get_abs_path",
+      "from utils.logger_handler import logger"
+    ],
+    "calls": [],
+    "doc_comment": null,
+    "metadata": {
+      "part_number": "1",
+      "name": "load_report_prompts",
+      "node_type": "function",
+      "start_line": 34,
+      "end_line": 45,
+      "modifiers": [],
+      "parameters": [],
+      "return_type": "-> None",
+      "nesting_depth": 0
+    }
+  }
+]

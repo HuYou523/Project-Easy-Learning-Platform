@@ -1,0 +1,74 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+
+spring:
+  application:
+    name: easy_study_demo
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 100MB
+      max-request-size: 100MB
+      file-size-threshold: 0
+
+  datasource:
+    url: jdbc:mysql://localhost:3307/easy_read_db?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456 
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: 123456 
+      timeout: 10000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml 
+  type-aliases-package: com.example.easy_study_demo.entity 
+  configuration:
+    map-underscore-to-camel-case: true 
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl 
+  global-config:
+    db-config:
+      id-type: auto 
+
+# 项目存储配置
+project:
+  storage:
+    base-path: ./storage/projects
+    max-size-mb: 50
+    temp-path: ./storage/temp
+
+# AI 引擎服务配置
+ai:
+  engine:
+    base-url: http://localhost:8001
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: 'default'
+      paths-to-match: '/**'
+      packages-to-scan: com.example.easy_study_demo.controller
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn

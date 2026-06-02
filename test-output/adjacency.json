@@ -1,0 +1,167 @@
+{
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser___init__#37-45",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_parser#48-49",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_language#52-53",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_get_language_name#56-58",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_get_supported_extensions#61-63",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_get_class_node_types#66-75",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_get_method_node_types#78-87",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_extract_classes#90-114",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_extract_methods#117-146",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_extract_imports#149-164",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_extract_calls_from_node#166-203",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser__traverse#185-192",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser__extract_call_identifier#205-221",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_extract_text_by_byte#223-228",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_safe_parse#230-245"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#ParserFactory_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#ParserFactory_register#268-290",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#ParserFactory_create#293-314",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#ParserFactory_find_by_extension#317-327",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#ParserFactory_supported_languages#330-332",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#ParserFactory_supported_extensions#335-337",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#ParserFactory_is_registered#340-342"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker___init__#72-94",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker_analyze_project#96-172",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker_analyze_file#174-242",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__discover_source_files#244-264",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__parse_sequential#266-301",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__parse_parallel#303-342",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__generate_chunks#344-363",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__generate_chunks#363-442",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__generate_chunks#443-460",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__create_method_chunk#462-527",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__split_large_method#529-572",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__build_context_header#575-595",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__build_intra_file_edges#597-676",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__build_cross_file_import_edges#678-703",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__extract_import_symbols#706-734",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker__get_parser#736-786",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_chunker.py#SemanticChunker_stream_chunks#788-827"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_skeleton#1-1",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_get_language_name#25-26",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_get_supported_extensions#28-29",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_get_class_node_types#31-35",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_get_method_node_types#37-41",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_extract_classes#43-63",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__find#51-60",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__extract_type_info#65-122",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__extract_struct_fields#124-155",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_extract_methods#157-203",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__get_doc_comment#168-183",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__find#185-200",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__extract_func_detail#205-255",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__extract_params#257-264",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser_extract_imports#266-281",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__traverse#269-278",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__extract_call_identifier#283-312",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_go_parser.py#GoParser__collect#302-306"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_skeleton#1-1",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_get_language_name#26-27",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_get_supported_extensions#29-30",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_get_class_node_types#32-38",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_get_method_node_types#40-44",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_extract_classes#46-64",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__find#54-61",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_class_info#66-132",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_type_identifier#134-139",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_interface_list#141-154",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_field_info#156-177",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__build_skeleton#179-195",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_extract_methods#197-243",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_comment_before#208-223",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__find#225-240",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_method_detail#245-302",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_params#304-315",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser_extract_imports#317-329",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__traverse#320-326",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_java_parser.py#JavaParser__extract_call_identifier#331-370"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_skeleton#1-1",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_get_language_name#25-26",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_get_supported_extensions#28-29",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_get_class_node_types#31-38",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_get_method_node_types#40-49",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_extract_classes#51-74",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__find#59-71",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_class_info#76-131",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_interface_info#133-170",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_heritage#172-194",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_type_ref#196-204",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__collect#198-202",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_ts_field#206-222",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_extract_methods#224-274",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__get_decorators#235-254",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__find#256-271",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_method_detail#276-353",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_params#355-366",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser_extract_imports#368-389",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__traverse#371-386",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__extract_call_identifier#391-421",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_js_ts_parser.py#JavaScriptParser__collect#411-415"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#CodeChunk_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#CodeChunk_line_range#98-100",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#CodeChunk_content_hash#103-105",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#CodeChunk_build_id#108-128"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#FileInfo_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#FileInfo_file_name#166-167"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#ParsedProject_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#ParsedProject_total_chunks#211-212",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#ParsedProject_total_edges#215-216",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#ParsedProject_get_chunks_by_file#218-220",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_models.py#ParsedProject_get_edges_for_symbol#222-224"
+  ],
+  "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_skeleton#1-1": [
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_base_parser.py#BaseLanguageParser_skeleton#1-1",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_get_language_name#25-26",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_get_supported_extensions#28-29",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_get_class_node_types#31-32",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_get_method_node_types#34-35",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_extract_classes#37-55",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__find#45-52",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__extract_class_info#57-105",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__extract_base_classes#107-121",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__extract_class_fields#123-142",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_extract_methods#144-219",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__get_decorators#155-174",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__get_docstring#176-194",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__find#196-216",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__extract_method_detail#221-265",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__extract_params#267-285",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser_extract_imports#287-299",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__traverse#290-296",
+    "G:_Ai_Project_projectStudyHelper_ai-engine_app_utils_semantic_chunker_python_parser.py#PythonParser__extract_call_identifier#301-327"
+  ],
+  "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\chunker.py": [
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\base_parser.py",
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\models.py"
+  ],
+  "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\go_parser.py": [
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\base_parser.py",
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\models.py"
+  ],
+  "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\java_parser.py": [
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\base_parser.py",
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\models.py"
+  ],
+  "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\js_ts_parser.py": [
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\base_parser.py",
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\models.py"
+  ],
+  "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\python_parser.py": [
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\base_parser.py",
+    "G:\\Ai_Project\\projectStudyHelper\\ai-engine\\app\\utils\\semantic_chunker\\models.py"
+  ]
+}

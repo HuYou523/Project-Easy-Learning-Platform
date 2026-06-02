@@ -1,0 +1,104 @@
+graph TD
+    n0["t_react_agent.py_ReactAgent_skeleton_1-1"]
+    n1["react_agent.py_ReactAgent___init___10-17"]
+    n2["agent.py_ReactAgent_execute_stream_19-30"]
+    n3["tools_agent_tools.py_rag_summarize_19-20"]
+    n4["t_tools_agent_tools.py_get_weather_24-25"]
+    n5["s_agent_tools.py_get_user_location_29-30"]
+    n6["t_tools_agent_tools.py_get_user_id_34-35"]
+    n7["s_agent_tools.py_get_current_month_39-40"]
+    n8["nt_tools.py_generate_external_data_43-93"]
+    n9["gent_tools.py_fetch_external_data_97-104"]
+    n10["tools.py_fill_context_for_report_108-109"]
+    n11["t_tools_middleware.py_monitor_tool_13-32"]
+    n12["ols_middleware.py_log_before_model_36-44"]
+    n13["middleware.py_report_prompt_switch_48-53"]
+    n14["_projects_19_source_app.py_capture_30-37"]
+    n15["factory.py_BaseModelFactory_skeleton_1-1"]
+    n16["factory.py_ChatModelFactory_skeleton_1-1"]
+    n17["actory.py_EmbeddingsFactory_skeleton_1-1"]
+    n18["ory.py_EmbeddingsFactory_generator_12-13"]
+    n19["ory.py_EmbeddingsFactory_generator_17-18"]
+    n20["ory.py_EmbeddingsFactory_generator_22-23"]
+    n21["vice.py_RagSummarizeService_skeleton_1-1"]
+    n22["ce_rag_rag_service.py_print_prompt_13-17"]
+    n23["ce.py_RagSummarizeService___init___21-27"]
+    n24["py_RagSummarizeService__init_chain_29-31"]
+    n25["RagSummarizeService_retriever_docs_33-34"]
+    n26["_RagSummarizeService_rag_summarize_36-51"]
+    n27["store.py_VectorStoreService_skeleton_1-1"]
+    n28["ore.py_VectorStoreService___init___13-25"]
+    n29["y_VectorStoreService_get_retriever_27-28"]
+    n30["_VectorStoreService_load_document_30-100"]
+    n31["y_VectorStoreService_check_md5_hex_37-49"]
+    n32["py_VectorStoreService_save_md5_hex_51-53"]
+    n33["torStoreService_get_file_documents_55-62"]
+    n34["s_config_handler.py_load_rag_config_9-11"]
+    n35["nfig_handler.py_load_chroma_config_14-16"]
+    n36["fig_handler.py_load_prompts_config_19-21"]
+    n37["onfig_handler.py_load_agent_config_24-26"]
+    n38["ls_file_handler.py_get_file_md5_hex_8-37"]
+    n39["ndler.py_listdir_with_allowed_type_40-51"]
+    n40["e_utils_file_handler.py_pdf_loader_54-55"]
+    n41["e_utils_file_handler.py_txt_loader_58-59"]
+    n42["utils_logger_handler.py_get_logger_18-48"]
+    n43["utils_path_tool.py_get_project_root_7-19"]
+    n44["ce_utils_path_tool.py_get_abs_path_22-29"]
+    n45["rompt_loader.py_load_system_prompts_6-17"]
+    n46["_prompt_loader.py_load_rag_prompts_20-31"]
+    n47["ompt_loader.py_load_report_prompts_34-45"]
+    n48["\projects\19\source\agent\react_agent.py"]
+    n49["cts\19\source\agent\tools\agent_tools.py"]
+    n50["ects\19\source\agent\tools\middleware.py"]
+    n51["y_demo\storage\projects\19\source\app.py"]
+    n52["rage\projects\19\source\model\factory.py"]
+    n53["ge\projects\19\source\rag\rag_service.py"]
+    n54["e\projects\19\source\rag\vector_store.py"]
+    n55["ojects\19\source\utils\config_handler.py"]
+    n56["projects\19\source\utils\file_handler.py"]
+    n57["ojects\19\source\utils\logger_handler.py"]
+    n58["ge\projects\19\source\utils\path_tool.py"]
+    n59["rojects\19\source\utils\prompt_loader.py"]
+    n60["\projects\19\source\agent\react_agent.py"]
+    n61["rojects\19\source\utils\prompt_loader.py"]
+    n62["cts\19\source\agent\tools\agent_tools.py"]
+    n63["ge\projects\19\source\rag\rag_service.py"]
+    n64["ects\19\source\agent\tools\middleware.py"]
+    n65["ge\projects\19\source\utils\path_tool.py"]
+    n66["y_demo\storage\projects\19\source\app.py"]
+    n67["e\projects\19\source\rag\vector_store.py"]
+    n68["projects\19\source\utils\file_handler.py"]
+    n69["ojects\19\source\utils\config_handler.py"]
+    n70["ojects\19\source\utils\logger_handler.py"]
+    n0 ---|CONTAINS| n1
+    n0 ---|CONTAINS| n2
+    n16 -->|EXTENDS| n15 **2.0**
+    n17 -->|EXTENDS| n15 **2.0**
+    n17 ---|CONTAINS| n18
+    n17 ---|CONTAINS| n19
+    n17 ---|CONTAINS| n20
+    n21 ---|CONTAINS| n23
+    n21 ---|CONTAINS| n24
+    n21 ---|CONTAINS| n25
+    n21 ---|CONTAINS| n26
+    n27 ---|CONTAINS| n28
+    n27 ---|CONTAINS| n29
+    n27 ---|CONTAINS| n30
+    n27 ---|CONTAINS| n31
+    n27 ---|CONTAINS| n32
+    n27 ---|CONTAINS| n33
+    n60 -.->|IMPORTS| n61
+    n60 -.->|IMPORTS| n62
+    n60 -.->|IMPORTS| n63
+    n60 -.->|IMPORTS| n64
+    n61 -.->|IMPORTS| n65
+    n62 -.->|IMPORTS| n63
+    n62 -.->|IMPORTS| n65
+    n63 -.->|IMPORTS| n67
+    n63 -.->|IMPORTS| n61
+    n64 -.->|IMPORTS| n61
+    n66 -.->|IMPORTS| n60
+    n67 -.->|IMPORTS| n65
+    n67 -.->|IMPORTS| n68
+    n69 -.->|IMPORTS| n65
+    n70 -.->|IMPORTS| n65
