@@ -4,8 +4,10 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Schema(description = "Python 引擎回调完成请求体（轻量模式：仅传文件路径，不传文本内容）")
@@ -105,12 +107,41 @@ public class CompleteRequestDTO {
     }
 
     @Data
-    @Schema(description = "术语字典信息")
+    @NoArgsConstructor
+    @Schema(description = "术语字典信息（含一致性仲裁结果）")
     public static class TermInfo {
-        @Schema(description = "提取出的术语词汇（如 'AOP', 'StatefulWidget'）")
+
+        @Schema(description = "被审查的原始术语名称", example = "AOP")
         private String termKeyword;
 
-        @Schema(description = "不超过30个字的极简白话文定义")
+        @Schema(description = """
+                一致性仲裁动作：MERGE — 多文件定义需融合为统一表述;
+                KEEP_SEPARATE — 术语在不同上下文中指代不同概念，保留各自定义;
+                CONFLICT — 多文件定义存在事实矛盾，以权威定义纠正""",
+                example = "MERGE")
+        private String action;
+
+        @Schema(description = """
+                融合或纠错后的权威定义。
+                当 action = MERGE 或 CONFLICT 时必填；
+                当 action = KEEP_SEPARATE 时可为 null""",
+                example = "面向切面编程（AOP）是一种编程范式...")
         private String definition;
+
+        @Schema(description = """
+                消除歧义后的文件级别名映射。
+                key 为文件路径标识，value 为该文件上下文中该术语的专有别名。
+                当 action = KEEP_SEPARATE 时用于标注各文件中的不同含义""",
+                example = "{\"FileA\": \"AOP-Spring实现\", \"FileB\": \"AOP-AspectJ实现\"}")
+        private Map<String, String> disambiguatedAliases;
+
+        // ── 向后兼容构造器（适配旧版 Python 引擎仅传 termKeyword + definition） ──
+
+        public TermInfo(String termKeyword, String definition) {
+            this.termKeyword = termKeyword;
+            this.definition = definition;
+            this.action = null;
+            this.disambiguatedAliases = null;
+        }
     }
 }

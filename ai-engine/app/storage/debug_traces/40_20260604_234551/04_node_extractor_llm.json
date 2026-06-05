@@ -1,0 +1,14 @@
+{
+  "node": "extractor",
+  "llm_calls": [
+    {
+      "agent": "extractor",
+      "model": "?",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_preview": "你是一个严格的数据提取与转换专家（序列化映射器），绝对不是内容编辑！你的唯一任务是将一份极客风格、高信息密度的 Markdown 代码解析文档，结合 AST（抽象语法树）提供的行号信息，完美映射并转换为符合 Java 后端契约的 JSON 数据。\n\n## 【最高指令：内容防篡改原则 (Immutability)】\n输入的 Markdown 草稿是已经过严格审查的终稿，视为【不可变对象】。你必须严格\n## AST 数据（用于精确行号映射）\n```json\n{\n  \"project_path\": \"G:\\\\Ai_Project\\\\projectStudyHelper\\\\backend\\\\easy_study_demo\\\\storage\\\\projects\\\\40\\\\source\",\n  \"language\": \"python\",\n  \"chunks\": [\n    {\n      \"chunk_",
+      "output_preview": ""
+    }
+  ],
+  "total_calls": 1
+}

@@ -1,0 +1,34 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\agent_tools.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#rag_summarize#19-20 --[references]--> rag.rag_summarize\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#get_user_location#29-30 --[references]--> random.choice\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#get_user_id#34-35 --[references]--> random.choice\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#get_current_month#39-40 --[references]--> random.choice\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#generate_external_data#43-93 --[references]--> open\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#generate_external_data#43-93 --[references]--> line.strip\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#generate_external_data#43-93 --[references]--> split\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#generate_external_data#43-93 --[references]--> replace\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#generate_external_data#43-93 --[references]--> exists\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_agent_tools.py#generate_external_data#43-93 --[references]--> get_abs_path"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] rag.rag_summarize 契约",
+      "content": "rag_summarize 契约核心逻辑：接收 query 后，通过 retriever_docs 获取上下文文档，拼接为带编号的参考文本块（含 page_content 和 metadata），最终调用 chain.invoke 以 {input: query, context: context} 为输入生成摘要。提示词由 load_rag_prompts 动态加载，路径配置于 prompts_conf。工具层封装为 rag.rag_summarize(query) 的函数调用接口。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[State] external_data 结构变异",
+      "content": "external_data 为嵌套字典结构，key 为 user_id，其值为 month 到特征/效率数据的映射。generate_external_data 从 CSV 文件加载数据并构建该结构，fetch_external_data 根据 user_id 和 month 查询对应记录，若不存在则返回空字符串。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] 文件解析与异常处理",
+      "content": "[缺失说明] 目标依赖未在当前上下文中命中，请 Writer 基于常规命名规范进行防御性描写，严禁编造具体的底层实现机制。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Concept] KeyError 降级策略",
+      "content": "KeyError 降级策略的核心实现为：在访问字典键时捕获 KeyError 异常，记录警告日志并返回默认值（如空字符串），以保证程序继续执行。该模式适用于配置项缺失或数据未命中场景，确保系统容错性。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "JPA Repository save method",
+      "content": "JPA Repository 的 save() 方法用于持久化实体对象，若实体无主键（ID）则执行 INSERT，若有主键且数据库中存在对应记录则执行 UPDATE。该方法返回保存后的实体实例，支持级联操作。使用时需确保实体类已正确标注 @Entity 及 @Id 注解，并在事务上下文中调用以保证数据一致性。"
+    }
+  ]
+}

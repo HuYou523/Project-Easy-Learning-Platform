@@ -1,0 +1,13 @@
+{
+  "doc_plan": [
+    {
+      "target": "load_*_config",
+      "type": "aggregated_group",
+      "importance": "medium",
+      "description": "负责 YAML 配置文件的读取操作，核心包含路径解析与 yaml 反序列化，不涉及配置校验与业务逻辑注入。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

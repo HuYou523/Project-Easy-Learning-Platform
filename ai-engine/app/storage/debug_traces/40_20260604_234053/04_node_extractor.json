@@ -1,0 +1,97 @@
+{
+  "final_payload": {
+    "status": "success",
+    "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+    "fileList": [],
+    "chunkList": [
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "chunkTitle": "middleware 契约与链路总览",
+        "explanation": "**契约 (Contract)**\n- **输入**: `request: ToolCallRequest` (工具调用元数据), `handler: Callable` (实际工具执行逻辑)\n- **输出**: `ToolMessage | Command` (工具执行结果或控制指令)\n- **副作用**: 写入 Info/Error 级别日志；修改 `request.runtime.context[\"report\"]` 状态标识\n\n#### 执行链路 (Flow)\n```\n- `monitor_tool`\n  - 日志记录: 打印工具名称与传入参数\n  - 核心执行: 委托 `handler(request)` 执行实际业务逻辑\n  - 状态桥接: 校验工具名为 `fill_context_for_report` 时注入报告标识\n  - 异常处理: 捕获异常记录 Error 日志并重新抛出\n  - return `result`\n```",
+        "startLine": 13,
+        "endLine": 32,
+        "beginnerTrap": "上下文键冲突: 多个工具并发修改 `runtime.context` 可能引发竞态条件 ➔ 依赖 LangGraph 运行时保证单线程顺序执行，无需额外加锁。\nHandler 签名不匹配: `handler` 未遵循 `Callable[[ToolCallRequest], ...]` 契约 ➔ 触发 `TypeError` 阻断链路。需确保工具注册时严格绑定类型。",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "chunkTitle": "工具调用拦截与上下文状态标记",
+        "explanation": "**代码锚点**: `if request.tool_call['name'] == \"fill_context_for_report\": request.runtime.context[\"report\"] = True`\n**机制解析**: 采用装饰器模式解耦监控逻辑与业务实现。当特定工具触发时，直接修改运行时上下文字典，为下游的 `report_prompt_switch` 提供路由依据，避免在业务代码中硬编码状态流转。",
+        "startLine": 13,
+        "endLine": 32,
+        "beginnerTrap": "",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "chunkTitle": "异常透传与生命周期追踪",
+        "explanation": "**代码锚点**: `except Exception as e: logger.error(f\"工具{request.tool_call['name']}调用失败，原因：{str(e)}\"); raise e`\n**机制解析**: 记录失败根因后不吞没异常，而是通过 `raise e` 向上层 Agent 运行时透传。确保框架能捕获错误并触发重试或降级策略，维持系统可观测性。",
+        "startLine": 13,
+        "endLine": 32,
+        "beginnerTrap": "",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "chunkTitle": "模型推理前置状态快照",
+        "explanation": "**代码锚点**: `logger.debug(f\"[log_before_model]{type(state['messages'][-1]).__name__} | {state['messages'][-1].content.strip()}\")`\n**机制解析**: 在 LLM 发起网络请求前捕获上下文窗口边界。通过 `strip()` 剔除首尾空白符确保日志可读性，辅助排查 Prompt 堆积或消息类型错乱导致的 Token 溢出问题。",
+        "startLine": 36,
+        "endLine": 44,
+        "beginnerTrap": "",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "chunkTitle": "运行时上下文驱动的提示词路由",
+        "explanation": "**代码锚点**: `is_report = request.runtime.context.get(\"report\", False)`\n**机制解析**: 采用策略模式解耦硬编码分支。通过读取上游 `monitor_tool` 注入的上下文标识，动态决定加载 `load_report_prompts` 还是 `load_system_prompts`。实现同一 Agent 实例在不同业务流（常规对话 vs 报告生成）中的 Prompt 热切换，降低模型上下文冗余。",
+        "startLine": 48,
+        "endLine": 53,
+        "beginnerTrap": "",
+        "isCoreLogic": true
+      }
+    ],
+    "summaryList": [
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "moduleName": "middleware",
+        "oneLineSummary": "Agent工具拦截、日志探针与动态提示词路由中间件",
+        "lifeAnalogy": "如同机场塔台的调度中心，负责监控航班起降、记录飞行数据并动态切换导航频道。"
+      }
+    ],
+    "faqList": [
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "question": "为什么修改 runtime.context 不需要加锁？",
+        "answer": "LangGraph 运行时底层采用单线程顺序执行模型，天然避免了并发竞态条件，直接修改上下文字典是线程安全的。"
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+        "question": "如果 state['messages'] 为空，调用 log_before_model 会怎样？",
+        "answer": "会触发 IndexError 索引越界异常并阻断链路。防御措施是在 Agent 状态机初始化时确保已注入系统消息。"
+      }
+    ],
+    "termList": [
+      {
+        "termKeyword": "ToolCallRequest",
+        "definition": "LangChain工具调用请求的元数据封装对象"
+      },
+      {
+        "termKeyword": "AgentState",
+        "definition": "智能体全局状态与消息队列的容器"
+      },
+      {
+        "termKeyword": "Runtime",
+        "definition": "记录执行过程上下文信息的运行时环境"
+      },
+      {
+        "termKeyword": "ModelRequest",
+        "definition": "模型推理请求的上下文载体"
+      },
+      {
+        "termKeyword": "Callable",
+        "definition": "Python类型提示，表示可调用对象契约"
+      }
+    ],
+    "errorMessage": null
+  }
+}

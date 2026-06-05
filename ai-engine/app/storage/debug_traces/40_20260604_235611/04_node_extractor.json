@@ -1,0 +1,111 @@
+{
+  "final_payload": {
+    "status": "success",
+    "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+    "fileList": [],
+    "chunkList": [
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "chunkTitle": "prompt_loader 契约与链路总览",
+        "explanation": "**契约 (Contract)**\n- **输入**: 无\n- **输出**: `str` (提示词全文内容)\n- **副作用**: 无明确副作用\n\n#### 执行链路 (Flow)\n```\n- `load_system_prompts`\n  - 路径解析: 提取配置键并转换为绝对路径\n    - `get_abs_path`: 交由 `get_abs_path` 处理，当前上下文无具体契约细节。\n  - IO 读取: 以 UTF-8 编码打开文件并全量读取\n  - return: 返回提示词字符串\n```\n\n**契约 (Contract)**\n- **输入**: 无\n- **输出**: `str` (RAG 提示词内容)\n- **副作用**: 无明确副作用\n\n#### 执行链路 (Flow)\n```\n- `load_rag_prompts`\n  - 路径解析: 提取配置键并转换为绝对路径\n    - `get_abs_path`: 交由 `get_abs_path` 处理，当前上下文无具体契约细节。\n  - IO 读取: 以 UTF-8 编码打开文件并全量读取\n  - return: 返回提示词字符串\n```\n\n**契约 (Contract)**\n- **输入**: 无\n- **输出**: `str` (报告提示词内容)\n- **副作用**: 无明确副作用\n\n#### 执行链路 (Flow)\n```\n- `load_report_prompts`\n  - 路径解析: 提取配置键并转换为绝对路径\n    - `get_abs_path`: 交由 `get_abs_path` 处理，当前上下文无具体契约细节。\n  - IO 读取: 以 UTF-8 编码打开文件并全量读取\n  - return: 返回提示词字符串\n```",
+        "startLine": 6,
+        "endLine": 45,
+        "beginnerTrap": "配置文件中缺失对应路径键值或文件不存在/权限不足导致加载中断。",
+        "isCoreLogic": false
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "chunkTitle": "配置路由与路径解析",
+        "explanation": "**代码锚点**: `system_prompt_path = get_abs_path(prompts_conf[\"main_prompt_path\"])`\n**机制解析**: 通过字典键值动态定位配置文件路径，交由 `get_abs_path` 处理，当前上下文无具体契约细节。此举解耦了硬编码路径与业务逻辑，支持环境无关的路径映射。",
+        "startLine": 7,
+        "endLine": 7,
+        "beginnerTrap": "KeyError: 配置文件中缺失 main_prompt_path ➔ 触发键值查找失败。",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "chunkTitle": "阻塞式 IO 读取与异常透传",
+        "explanation": "**代码锚点**: `return open(system_prompt_path, \"r\", encoding=\"utf-8\").read()`\n**机制解析**: 执行同步文件读取操作，强制指定 `utf-8` 编码规避跨平台乱码风险。外层 `try-except` 捕获异常后记录日志并 `raise e` 向上抛出，确保调用方能感知加载失败，不吞没错误栈。",
+        "startLine": 12,
+        "endLine": 12,
+        "beginnerTrap": "Exception (IO): 文件不存在或权限不足 ➔ 读取中断。",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "chunkTitle": "动态配置路由",
+        "explanation": "**代码锚点**: `rag_prompt_path = get_abs_path(prompts_conf[\"rag_summarize_prompt_path\"])`\n**机制解析**: 针对 RAG 场景独立隔离配置键，避免与系统主提示词混淆。路径解析交由 `get_abs_path` 处理，当前上下文无具体契约细节。实现业务场景与配置资源的静态映射。",
+        "startLine": 21,
+        "endLine": 21,
+        "beginnerTrap": "KeyError: 缺失 rag_summarize_prompt_path 配置项 ➔ 中断执行。",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "chunkTitle": "全量文本加载",
+        "explanation": "**代码锚点**: `return open(rag_prompt_path, \"r\", encoding=\"utf-8\").read()`\n**机制解析**: 采用内置 `open` 进行全量读取，未使用上下文管理器 (`with`)，依赖 Python GC 自动回收文件句柄。异常处理采用“记录-抛出”模式，维持调用栈透明度。",
+        "startLine": 26,
+        "endLine": 26,
+        "beginnerTrap": "UnicodeDecodeError: 文件编码非 UTF-8 ➔ 解析失败。",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "chunkTitle": "路径映射与解析",
+        "explanation": "**代码锚点**: `report_prompt_path = get_abs_path(prompts_conf[\"report_prompt_path\"])`\n**机制解析**: 提取报告专用配置键，交由 `get_abs_path` 处理路径规范化，当前上下文无具体契约细节。实现配置与代码的静态隔离，便于多环境切换。",
+        "startLine": 35,
+        "endLine": 35,
+        "beginnerTrap": "FileNotFoundError: 目标提示词文件物理缺失 ➔ 触发 IO 异常。",
+        "isCoreLogic": true
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "chunkTitle": "同步读取与错误隔离",
+        "explanation": "**代码锚点**: `return open(report_prompt_path, \"r\", encoding=\"utf-8\").read()`\n**机制解析**: 将磁盘文件内容一次性加载至内存。异常捕获后直接 `raise` 维持调用栈透明度，不掩盖底层 IO 故障。",
+        "startLine": 40,
+        "endLine": 40,
+        "beginnerTrap": "PermissionError: 磁盘读取权限受限 ➔ 拒绝访问。",
+        "isCoreLogic": true
+      }
+    ],
+    "summaryList": [
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "moduleName": "prompt_loader",
+        "oneLineSummary": "多场景提示词文件加载器，支持配置路由与异常透传",
+        "lifeAnalogy": "如同图书馆的专职检索员，根据借阅单（配置）精准定位书架（路径），一次性提取整本典籍（提示词）并交付给读者（调用方），若书籍缺失或损坏则立即上报。"
+      }
+    ],
+    "faqList": [
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "question": "为什么加载提示词时不直接使用 with open(...) as f: 上下文管理器？",
+        "answer": "当前实现依赖 Python 的垃圾回收机制（GC）自动回收文件句柄，并采用“记录-抛出”模式保持调用栈透明。若需严格资源控制，可改用上下文管理器，但需注意异常传播路径的变化。"
+      },
+      {
+        "filePath": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+        "question": "配置文件缺失键值时，程序会直接崩溃吗？",
+        "answer": "不会静默失败。代码会捕获 KeyError 记录错误日志后重新抛出（raise e），确保上层调用方能明确感知配置缺失并中断流程，避免产生难以追踪的隐式错误。"
+      }
+    ],
+    "termList": [
+      {
+        "termKeyword": "RAG",
+        "definition": "检索增强生成，结合外部知识库提升大模型回答准确性的架构模式。"
+      },
+      {
+        "termKeyword": "UTF-8",
+        "definition": "可变长度字符编码，兼容 ASCII，广泛用于跨平台文本文件存储。"
+      },
+      {
+        "termKeyword": "KeyError",
+        "definition": "Python 字典访问不存在键时抛出的内置异常，用于快速定位配置缺失。"
+      },
+      {
+        "termKeyword": "GC",
+        "definition": "垃圾回收机制，自动管理内存与资源句柄的生命周期。"
+      }
+    ],
+    "errorMessage": null
+  }
+}

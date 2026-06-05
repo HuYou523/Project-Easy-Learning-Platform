@@ -32,14 +32,20 @@ LangGraph Agent 工具层 — GraphRAG 混合检索工具
 
 from __future__ import annotations
 
+import asyncio
+import concurrent.futures
 import functools
 import logging
 import os
+import re as _re
 from typing import Any, Dict, List, Optional
+
+import httpx
 
 import networkx as nx
 from langchain_core.tools import tool
 
+from app.core.config import ai_settings, settings
 from app.utils.semantic_chunker.models import DependencyEdge, ParsedProject
 
 logger = logging.getLogger(__name__)
@@ -120,6 +126,10 @@ class ToolContext:
         self._chroma_persist_dir: str = "./chroma_db"
         self._tool_cache: Optional[Dict[tuple, str]] = None
         """LRU 缓存：{(func_name, query_str): result_str}，init_tool_context 时清空"""
+        self._chunk_summaries: Optional[Dict[str, str]] = None
+        """SAG 摘要映射表：{symbol_name: summary_text}，在 digest 时注入"""
+        self._fts_enabled: bool = False
+        """FTS5 是否已初始化（通过 init_tool_context 时检查 FTS5 可用性）"""
 
     @property
     def digraph(self) -> "nx.DiGraph":
@@ -174,6 +184,8 @@ class ToolContext:
         self._chroma_collection = None
         self._chroma_embeddings = None
         self._tool_cache = None
+        self._chunk_summaries = None
+        self._fts_enabled = False
 
 
 _tool_ctx = ToolContext()
@@ -183,17 +195,37 @@ def init_tool_context(
     project_id: str,
     parsed_project: ParsedProject,
     chroma_persist_dir: str = "./chroma_db",
+    chunk_summaries: Optional[Dict[str, str]] = None,
 ) -> None:
-    """初始化工具上下文。在 project_service 中调用 run_agentic_analysis_async 之前执行。"""
+    """初始化工具上下文。在 project_service 中调用 run_agentic_analysis_async 之前执行。
+
+    Args:
+        project_id: 项目唯一标识符
+        parsed_project: 语义解析结果
+        chroma_persist_dir: ChromaDB / FTS5 持久化目录
+        chunk_summaries: SAG 摘要映射表 {symbol_name: summary_text}，可选
+    """
     _tool_ctx.project_id = project_id
     _tool_ctx.parsed_project = parsed_project
     _tool_ctx._digraph = None
     _tool_ctx._chroma_collection = None
     _tool_ctx._chroma_persist_dir = chroma_persist_dir
+    _tool_ctx._chunk_summaries = chunk_summaries
+    _tool_ctx._tool_cache = None
+
+    # ── 自动初始化 FTS5 ──
+    try:
+        from app.utils.sqlite_search import _FTS5_AVAILABLE, init_fts_db
+        if _FTS5_AVAILABLE:
+            init_fts_db(project_id, chroma_persist_dir)
+            _tool_ctx._fts_enabled = True
+    except Exception:
+        _tool_ctx._fts_enabled = False
 
     logger.info(
         f"[ToolContext] 已注入项目上下文: project_id={project_id}, "
-        f"chunks={len(parsed_project.chunks)}, edges={len(parsed_project.edges)}"
+        f"chunks={len(parsed_project.chunks)}, edges={len(parsed_project.edges)}, "
+        f"fts={_tool_ctx._fts_enabled}, summaries={len(chunk_summaries) if chunk_summaries else 0}"
     )
 
 
@@ -556,35 +588,257 @@ def _get_chroma_collection(ctx: ToolContext) -> Any:
         return None
 
 
-def _ingest_chunks_to_chroma(project: ParsedProject, collection: Any, batch_size: int = 50) -> None:
-    """将 ParsedProject.chunks 批量摄入 ChromaDB"""
-    total = len(project.chunks)
-    logger.info(f"[ChromaDB] 摄入 {total} 个代码块...")
-    count = 0
-    for i in range(0, total, batch_size):
-        batch = project.chunks[i : i + batch_size]
-        ids, documents, metadatas = [], [], []
-        for chunk in batch:
-            ids.append(chunk.chunk_id)
-            documents.append(
-                f"// File: {chunk.file_path}\n"
-                f"// Symbol: {chunk.symbol_name} "
-                f"({chunk.node_type.value if hasattr(chunk.node_type, 'value') else chunk.node_type})\n"
-                f"// Lines: {chunk.start_line}-{chunk.end_line}\n"
-                f"// Language: {chunk.language}\n{chunk.code_content}"
-            )
-            metadatas.append({
-                "file_path": chunk.file_path, "symbol_name": chunk.symbol_name,
-                "node_type": chunk.node_type.value if hasattr(chunk.node_type, "value") else str(chunk.node_type),
-                "start_line": chunk.start_line, "end_line": chunk.end_line,
-                "language": chunk.language, "class_name": chunk.class_name or "",
-            })
+_CHROMA_INGEST_BATCH = 100
+"""ChromaDB 异步摄入时每批 Embedding API 调用的最大文本条数"""
+
+_CHROMA_INGEST_CONCURRENCY = 10
+"""异步摄入时允许的最大并发 Embedding API 请求数"""
+
+
+def _build_chunk_document(chunk: Any, summary: Optional[str] = None) -> str:
+    """构建单个 chunk 的 ChromaDB document 文本"""
+    code_content = chunk.code_content
+    if summary:
+        code_content = f"{summary}\n\n{code_content}"
+    return (
+        f"// File: {chunk.file_path}\n"
+        f"// Symbol: {chunk.symbol_name} "
+        f"({chunk.node_type.value if hasattr(chunk.node_type, 'value') else chunk.node_type})\n"
+        f"// Lines: {chunk.start_line}-{chunk.end_line}\n"
+        f"// Language: {chunk.language}\n{code_content}"
+    )
+
+
+def _build_chunk_metadata(chunk: Any) -> Dict[str, Any]:
+    """构建单个 chunk 的 ChromaDB metadata"""
+    return {
+        "file_path": chunk.file_path,
+        "symbol_name": chunk.symbol_name,
+        "node_type": chunk.node_type.value if hasattr(chunk.node_type, "value") else str(chunk.node_type),
+        "start_line": chunk.start_line,
+        "end_line": chunk.end_line,
+        "language": chunk.language,
+        "class_name": chunk.class_name or "",
+    }
+
+
+async def _call_embedding_api(
+    texts: List[str],
+    api_key: str,
+    base_url: str,
+    model: str,
+    timeout_sec: float = 30.0,
+) -> List[List[float]]:
+    """异步调用 DashScope Embedding API（单批，带重试）
+
+    Args:
+        texts: 待向量化的文本列表
+        api_key: API 密钥
+        base_url: API 地址
+        model: Embedding 模型名
+        timeout_sec: 单次请求超时
+
+    Returns:
+        等长的 embedding 向量列表
+
+    Raises:
+        最后一次失败时抛出异常（由调用方的 return_exceptions 捕获）
+    """
+    max_retries = 2
+    last_error = None
+    for attempt in range(max_retries + 1):
         try:
-            collection.add(ids=ids, documents=documents, metadatas=metadatas)
-            count += len(batch)
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(timeout_sec),
+                limits=httpx.Limits(max_keepalive_connections=16, max_connections=32),
+            ) as client:
+                response = await client.post(
+                    f"{base_url}/embeddings",
+                    json={"model": model, "input": texts},
+                    headers={
+                        "Authorization": f"Bearer {api_key}",
+                        "Content-Type": "application/json",
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                return [item["embedding"] for item in data["data"]]
         except Exception as e:
-            logger.warning(f"[ChromaDB] 批次摄入失败: {e}")
-    logger.info(f"[ChromaDB] 摄入完成: {count}/{total}")
+            last_error = e
+            if attempt < max_retries:
+                delay = 1.0 * (2 ** attempt)
+                logger.warning(
+                    f"[ChromaDB] Embedding API 失败(attempt={attempt+1}/{max_retries+1}), "
+                    f"{delay}s 后重试: {str(e)[:100]}"
+                )
+                await asyncio.sleep(delay)
+    raise last_error  # type: ignore[misc]
+
+
+async def _ingest_chunks_to_chroma_async(
+    project: ParsedProject,
+    collection: Any,
+    batch_size: int = _CHROMA_INGEST_BATCH,
+    max_concurrency: int = _CHROMA_INGEST_CONCURRENCY,
+) -> int:
+    """异步批量摄入 ChromaDB（Semaphore 控制并发 Embedding API 调用）。
+
+    流水线：
+    1. 将所有 chunk 按 batch_size 切批
+    2. 每批并发调用 DashScope Embedding API（Semaphore 限流）
+    3. 收集所有向量，一次性 collection.add() 落库
+    4. 同步 FTS5 索引
+
+    Args:
+        project: 解析后的项目数据
+        collection: ChromaDB collection 实例
+        batch_size: 每批 Embedding API 的文本数
+        max_concurrency: 最大并发 API 请求数
+
+    Returns:
+        成功摄入的 chunk 数量
+    """
+    ctx = get_tool_context()
+    summaries = ctx._chunk_summaries or {}
+    total = len(project.chunks)
+    logger.info(
+        f"[ChromaDB] 异步摄入 {total} 个代码块 (batch={batch_size}, concurrency={max_concurrency})..."
+    )
+
+    # ── 构建待摄入数据 ──
+    all_ids: List[str] = []
+    all_documents: List[str] = []
+    all_metadatas: List[Dict[str, Any]] = []
+    fts_chunks: List[Dict[str, Any]] = []
+    # 待向量化的文本（与 ids/documents/metadatas 一一对应）
+    texts_to_embed: List[str] = []
+
+    for chunk in project.chunks:
+        symbol = chunk.symbol_name
+        summary = summaries.get(symbol)
+        doc = _build_chunk_document(chunk, summary)
+        code_content = chunk.code_content
+        if summary:
+            code_content = f"{summary}\n\n{code_content}"
+
+        all_ids.append(chunk.chunk_id)
+        all_documents.append(doc)
+        all_metadatas.append(_build_chunk_metadata(chunk))
+        texts_to_embed.append(doc)
+        fts_chunks.append({
+            "chunk_id": chunk.chunk_id,
+            "file_path": chunk.file_path,
+            "symbol_name": symbol,
+            "code_content": code_content,
+        })
+
+    # ── 切批 ──
+    batches = [
+        texts_to_embed[i : i + batch_size]
+        for i in range(0, len(texts_to_embed), batch_size)
+    ]
+
+    # ── 并发调用 Embedding API ──
+    api_key = ai_settings.effective_api_key
+    base_url = ai_settings.effective_base_url
+    model = getattr(settings, "VECTOR_EMBEDDING_MODEL_NAME", "text-embedding-v3")
+    sem = asyncio.Semaphore(max_concurrency)
+
+    async def _embed_one_batch(batch: List[str], batch_idx: int) -> tuple[int, Any]:
+        """带信号量保护的单批 Embedding 调用"""
+        async with sem:
+            logger.debug(f"[ChromaDB] Embedding batch {batch_idx+1}/{len(batches)} ({len(batch)} texts)")
+            try:
+                vectors = await _call_embedding_api(batch, api_key, base_url, model)
+                return (batch_idx, vectors)
+            except Exception:
+                raise  # 由 asyncio.gather(return_exceptions=True) 捕获
+
+    tasks = [_embed_one_batch(batch, i) for i, batch in enumerate(batches)]
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+
+    # ── 收集成功结果，构建 embedding 列表 ──
+    all_embeddings: List[Optional[List[float]]] = [None] * len(texts_to_embed)
+    failed_batches = 0
+    for res in results:
+        if isinstance(res, Exception):
+            logger.warning(f"[ChromaDB] Embedding 批次失败（跳过该批）: {res}")
+            failed_batches += 1
+            continue
+        batch_idx, vectors = res
+        offset = batch_idx * batch_size
+        for j, vec in enumerate(vectors):
+            idx = offset + j
+            if idx < len(all_embeddings):
+                all_embeddings[idx] = vec
+
+    # ── 过滤掉 embedding 失败的 chunk ──
+    valid_indices = [i for i, v in enumerate(all_embeddings) if v is not None]
+    valid_ids = [all_ids[i] for i in valid_indices]
+    valid_docs = [all_documents[i] for i in valid_indices]
+    valid_metas = [all_metadatas[i] for i in valid_indices]
+    valid_embeddings = [all_embeddings[i] for i in valid_indices]  # type: ignore[misc]
+    valid_fts = [fts_chunks[i] for i in valid_indices]
+
+    # ── 批量写入 ChromaDB ──
+    count = 0
+    if valid_ids:
+        try:
+            # ChromaDB add 是同步操作，用 run_in_executor 避免阻塞事件循环
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(
+                None,
+                lambda: collection.add(
+                    ids=valid_ids,
+                    documents=valid_docs,
+                    metadatas=valid_metas,
+                    embeddings=valid_embeddings,
+                ),
+            )
+            count = len(valid_ids)
+        except Exception as e:
+            logger.error(f"[ChromaDB] 批量写入失败: {e}")
+
+    # ── 同步 FTS5 ──
+    if ctx._fts_enabled and valid_fts:
+        try:
+            from app.utils.sqlite_search import ingest_to_fts
+            ingest_to_fts(valid_fts, ctx.project_id)
+        except Exception as e:
+            logger.warning(f"[FTS5] 同步摄入失败（不影响主线）: {e}")
+
+    logger.info(
+        f"[ChromaDB] 摄入完成: {count}/{total} chunks | "
+        f"batches={len(batches)}, failed_batches={failed_batches} | "
+        f"FTS5同步={len(valid_fts)}"
+    )
+    return count
+
+
+def _ingest_chunks_to_chroma(
+    project: ParsedProject, collection: Any, batch_size: int = _CHROMA_INGEST_BATCH,
+) -> None:
+    """同步包装器：将异步摄入桥接到同步调用场景（ChromaDB 懒加载路径）。
+
+    如果当前线程已有事件循环（asyncio 上下文），直接 await；
+    否则通过 asyncio.run() 创建临时循环执行。
+    """
+    import asyncio as _asyncio
+
+    coro = _ingest_chunks_to_chroma_async(project, collection, batch_size)
+
+    try:
+        loop = _asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+
+    if loop is not None and loop.is_running():
+        # 已有事件循环，提交到 ThreadPoolExecutor 中跑独立循环
+        import concurrent.futures as _futures
+        with _futures.ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(_asyncio.run, coro).result(timeout=300)
+    else:
+        _asyncio.run(coro)
 
 
 def _search_project_chunks(concept: str, ctx: ToolContext, top_k: int = _CHROMA_TOP_K) -> List[Dict[str, Any]]:
@@ -745,6 +999,111 @@ def query_dependency_real(symbol_or_class: str) -> str:
         )
 
 
+# ============================================================
+# RRF 融合排序
+# ============================================================
+
+_RRF_K: int = 60
+"""RRF 融合常数 k，经验取值。k 越大靠前条目的加权优势越小。"""
+
+
+def _rrf_merge(
+    vector_results: List[Dict[str, Any]],
+    keyword_results: List[Dict[str, Any]],
+    top_k: int = 3,
+    weight_vector: float = 1.0,
+    weight_keyword: float = 1.0,
+) -> List[Dict[str, Any]]:
+    """
+    Reciprocal Rank Fusion（倒数排名融合）。
+
+    将两路检索结果按 chunk_id 合并，用 RRF 公式重新打分：
+        Score(chunk) = w_v / (k + rank_v) + w_k / (k + rank_k)
+    其中 rank_v 为向量检索中的排名，rank_k 为关键词检索中的排名。
+
+    Args:
+        vector_results: ChromaDB 向量检索结果列表（含 chunk_id, similarity 等）
+        keyword_results: FTS5 关键词检索结果列表（含 chunk_id, bm25_score 等）
+        top_k: 最终返回的 Top-K 条
+        weight_vector: 向量检索路权重
+        weight_keyword: 关键词检索路权重
+
+    Returns:
+        按 RRF 融合分降序排列的结果列表，每项含:
+        chunk_id / file_path / symbol_name / code_content /
+        rrf_score / rank_vector / rank_keyword
+    """
+    from collections import defaultdict
+
+    # 构建 rank 查找表
+    vec_ranks: Dict[str, int] = {
+        r["chunk_id"]: idx + 1
+        for idx, r in enumerate(vector_results)
+        if r.get("chunk_id")
+    }
+    kw_ranks: Dict[str, int] = {
+        r["chunk_id"]: idx + 1
+        for idx, r in enumerate(keyword_results)
+        if r.get("chunk_id")
+    }
+
+    # 收集所有不重复的 chunk_id
+    all_ids: set = set(vec_ranks.keys()) | set(kw_ranks.keys())
+
+    # 原始数据查找表
+    vec_by_id: Dict[str, Dict] = {r["chunk_id"]: r for r in vector_results if r.get("chunk_id")}
+    kw_by_id: Dict[str, Dict] = {r["chunk_id"]: r for r in keyword_results if r.get("chunk_id")}
+
+    scored: List[tuple] = []
+    for cid in all_ids:
+        rrf_score = 0.0
+        if cid in vec_ranks:
+            rrf_score += weight_vector / (_RRF_K + vec_ranks[cid])
+        if cid in kw_ranks:
+            rrf_score += weight_keyword / (_RRF_K + kw_ranks[cid])
+
+        # 从任一来源取基础信息
+        src = vec_by_id.get(cid) or kw_by_id.get(cid) or {}
+        scored.append((
+            rrf_score,
+            src.get("chunk_id", cid),
+            src.get("file_path", ""),
+            src.get("symbol_name", ""),
+            src.get("code_content", ""),
+            vec_ranks.get(cid),
+            kw_ranks.get(cid),
+        ))
+
+    # 按 RRF 分降序
+    scored.sort(key=lambda x: x[0], reverse=True)
+
+    return [
+        {
+            "chunk_id": s[1],
+            "file_path": s[2],
+            "symbol_name": s[3],
+            "code_content": s[4],
+            "rrf_score": round(s[0], 4),
+            "rank_vector": s[5],
+            "rank_keyword": s[6],
+        }
+        for s in scored[:top_k]
+    ]
+
+
+def _extract_fts_terms(concept: str) -> str:
+    """从查询概念中提取适合 FTS5 的英文字符/驼峰命名。
+
+    移除中文、标点，保留英文驼峰/类名进行精确匹配。
+    """
+    # 保留 ASCII 字母、数字、点、下划线
+    text = " ".join(_re.findall(r"[a-zA-Z_][a-zA-Z0-9_]*", concept))
+    # 驼峰拆分
+    text = _re.sub(r"([a-z])([A-Z])", r"\1 \2", text)
+    text = _re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", text)
+    return text.strip()[:100]
+
+
 @tool
 def search_tech_docs_real(concept: str, framework: Optional[str] = None) -> str:
     """
@@ -774,47 +1133,78 @@ def search_tech_docs_real(concept: str, framework: Optional[str] = None) -> str:
     ctx = get_tool_context()
     project = ctx.parsed_project
 
-    sections: List[str] = [f"## `{concept}` 混合检索报告\n"]
+    sections: List[str] = [f"## `{concept}` 混合检索报告 (ChromaDB × FTS5)\n"]
 
-    # 1. ChromaDB 向量检索
-    chroma_ok = True
-    try:
-        chroma_results = _search_project_chunks(concept, ctx, top_k=_CHROMA_TOP_K)
-        if chroma_results:
-            sections.append("## 📂 项目内相关代码（向量检索）\n")
-            for i, result in enumerate(chroma_results, 1):
-                sim_str = f" (相似度: {result['similarity']})" if result.get("similarity") is not None else ""
-                sections.append(
-                    f"### 匹配 {i}: `{result['file_path']}`{sim_str}\n"
-                    f"**符号**: `{result.get('symbol_name', '?')}` | "
-                    f"行 {result.get('start_line', '?')}-{result.get('end_line', '?')}\n"
-                    f"\n```{result.get('language', '')}\n{result.get('code_content', '')}\n```\n"
-                )
+    # ── 双路并发检索 ──
+    chroma_results: List[Dict[str, Any]] = []
+    fts_results: List[Dict[str, Any]] = []
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2, thread_name_prefix="hybrid") as pool:
+        # 路 A: ChromaDB 向量检索
+        chroma_fut = pool.submit(_search_project_chunks, concept, ctx, _CHROMA_TOP_K + 2)
+
+        # 路 B: FTS5 关键词检索
+        fts_query = _extract_fts_terms(concept)
+        if ctx._fts_enabled and fts_query:
+            from app.utils.sqlite_search import search_fts
+            fts_fut = pool.submit(
+                search_fts, fts_query,
+                ctx.project_id, _CHROMA_TOP_K + 2,
+            )
         else:
-            chroma_ok = False
-    except Exception as e:
-        logger.warning(f"[Tool] ChromaDB 检索异常: {e}")
-        chroma_ok = False
+            fts_fut = None
 
-    # 2. 回退文本搜索
-    if not chroma_ok:
+        try:
+            chroma_results = chroma_fut.result(timeout=_TOOL_TIMEOUT_SEC) or []
+        except Exception as e:
+            logger.warning(f"[Hybrid] ChromaDB 异常: {e}")
+
+        if fts_fut:
+            try:
+                fts_results = fts_fut.result(timeout=_TOOL_TIMEOUT_SEC) or []
+            except Exception as e:
+                logger.warning(f"[Hybrid] FTS5 异常: {e}")
+
+    # ── RRF 融合 ──
+    fused = _rrf_merge(
+        chroma_results, fts_results,
+        top_k=_CHROMA_TOP_K,
+        weight_vector=1.0,
+        weight_keyword=0.8,  # FTS5 略低权重，避免过度偏向精确匹配
+    )
+
+    # ── 降级：双路都失败时回退到纯文本搜索 ──
+    if not fused:
         try:
             fallback_results = _fallback_text_search(concept, project, top_k=_CHROMA_TOP_K)
-            if fallback_results:
-                sections.append("## 📂 项目内相关代码（文本匹配）\n")
-                sections.append("> ℹ️ ChromaDB 不可用，以下为关键词匹配结果。\n")
-                for i, result in enumerate(fallback_results, 1):
-                    sections.append(
-                        f"### 匹配 {i}: `{result['file_path']}` (匹配分: {result.get('match_score', '?')})\n"
-                        f"**符号**: `{result.get('symbol_name', '?')}` | "
-                        f"行 {result.get('start_line', '?')}-{result.get('end_line', '?')}\n"
-                        f"\n```{result.get('language', '')}\n{result.get('code_content', '')[:1500]}\n```\n"
-                    )
-            else:
-                sections.append("## 📂 项目内检索\n\n> ℹ️ 未在项目代码块中找到匹配结果。\n")
-        except Exception as e2:
-            logger.error(f"[Tool] 文本搜索异常: {e2}")
-            sections.append(f"## 📂 项目内检索\n\n> ⚠️ 代码检索暂不可用: {type(e2).__name__}\n")
+            for r in fallback_results:
+                fused.append(r)
+        except Exception:
+            pass
+
+    # ── 展示融合结果 ──
+    if fused:
+        sections.append("## 📂 项目内相关代码\n")
+        sections.append(
+            f"> 🔀 双路融合: ChromaDB({len(chroma_results)}条) "
+            f"+ FTS5关键词({len(fts_results)}条) "
+            f"→ RRF Top-{len(fused)}\n\n"
+        )
+        for i, result in enumerate(fused, 1):
+            rrf_str = f" (RRF: {result['rrf_score']})" if result.get("rrf_score") is not None else ""
+            tags = []
+            if result.get("rank_vector"):
+                tags.append(f"向量#{result['rank_vector']}")
+            if result.get("rank_keyword"):
+                tags.append(f"FTS#{result['rank_keyword']}")
+            tag_str = f" | {' '.join(tags)}" if tags else ""
+            sections.append(
+                f"### 匹配 {i}: `{result['file_path']}`{rrf_str}{tag_str}\n"
+                f"**符号**: `{result.get('symbol_name', '?')}`\n"
+                f"\n```\n{result.get('code_content', '')[:1500]}\n```\n"
+            )
+    else:
+        sections.append("## 📂 项目内检索\n\n> ℹ️ 未在项目代码块中找到匹配结果。\n")
 
     # 3. 框架文档指引
     detected_frameworks = _detect_frameworks(concept, project)

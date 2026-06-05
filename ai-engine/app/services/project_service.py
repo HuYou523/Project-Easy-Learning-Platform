@@ -570,16 +570,58 @@ async def _run_multi_file_analysis(
 
     global_context = _build_global_context(ast_data, all_files, all_edges)
 
-    # ── 初始化 GraphRAG 工具上下文 ──
+    # ── SAG 精确摘要生成（遍历每个隔离的 method/class chunk，独立喂入摘要器） ──
+    chunk_summaries: Dict[str, str] = {}
+    try:
+        from app.services.summarizer import generate_chunk_summaries_batch
+
+        isolated_chunks: List[Dict] = []
+        for fp, f_ast in file_groups:
+            for c in f_ast.get("chunks", []):
+                node_type = c.get("node_type", "")
+                chunk_type = c.get("chunk_type", "")
+                if node_type not in ("class", "method", "function", "constructor") and \
+                   "skeleton" not in chunk_type:
+                    continue
+                merged = dict(c)
+                merged["file_path"] = fp
+                isolated_chunks.append(merged)
+
+        if isolated_chunks:
+            logger.info(
+                f"[SAG] 启动精确摘要: {len(isolated_chunks)} 个隔离块, "
+                f"并发数=10 (Semaphore保护)"
+            )
+            chunk_summaries = await generate_chunk_summaries_batch(
+                isolated_chunks, max_concurrency=10,
+            )
+            logger.info(
+                f"[SAG] 摘要生成完成: {len(chunk_summaries)}/{len(isolated_chunks)} 个隔离块"
+            )
+    except Exception as e:
+        logger.debug(f"[SAG] 摘要生成异常（不影响主流程）: {e}")
+
+    # ── 初始化 GraphRAG 工具上下文 + FTS5（按项目隔离存储路径） ──
     try:
         from app.services.agent_v2.tools import init_tool_context, clear_tool_context
         from app.utils.semantic_chunker.models import ParsedProject
 
         parsed_project = ParsedProject.model_validate(ast_data)
-        init_tool_context(str(project_id), parsed_project)
-        logger.info(f"[任务 {task_id}] GraphRAG 工具上下文已初始化")
+        persist_dir = os.path.join("storage", "projects_chroma", str(project_id))
+        os.makedirs(persist_dir, exist_ok=True)
+        init_tool_context(
+            str(project_id), parsed_project,
+            chroma_persist_dir=persist_dir,
+            chunk_summaries=chunk_summaries or None,
+        )
+        logger.info(
+            f"[任务 {task_id}] GraphRAG 工具上下文已初始化 "
+            f"(persist_dir={persist_dir}, summaries={len(chunk_summaries)})"
+        )
     except Exception as e:
-        logger.warning(f"[任务 {task_id}] GraphRAG 工具上下文初始化失败（不影响主流程）: {e}")
+        logger.warning(
+            f"[任务 {task_id}] GraphRAG 工具上下文初始化失败（不影响主流程）: {e}"
+        )
 
     logger.info(
         f"[任务 {task_id}] 多文件分析: 共 {total_files} 个文件待处理, "

@@ -1,0 +1,14 @@
+{
+  "node": "planner",
+  "llm_calls": [
+    {
+      "agent": "planner",
+      "model": "qwen3.5-plus-2026-04-20",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_preview": "你是一位架构级代码分析师与高级技术规划师。你的核心职责是基于提取的 AST（抽象语法树）数据，制定确定性的、指令化的模块化文档大纲。\n\n## 核心输入解析原则\n1. calls (调用关系): 评估外部依赖的扇出程度。\n2. annotations (注解): 识别架构级语义（如事务、网关、切面）。\n\n## 字段规范化契约 (绝对红线)\n你输出的 JSON 文本必须严格遵循以下“公式化”语言标准，\nAST 数据如下：\n{\n  \"project_path\": \"G:\\\\Ai_Project\\\\projectStudyHelper\\\\backend\\\\easy_study_demo\\\\storage\\\\projects\\\\40\\\\source\",\n  \"language\": \"python\",\n  \"chunks\": [\n    {\n      \"chunk_id\": \"G:_Ai_Projec",
+      "output_preview": "{\n  \"file_role\": \"文件处理与文档加载工具模块\",\n  \"complexity\": \"low\",\n  \"global_summary_focus\": \"作为基础设施层的本地文件操作与文档解析适配器，其核心通过调度 os 标准库、hashlib 与 LangChain 加载器来完成文件指纹计算、目录过滤与多格式文档的标准化加载。\",\n  \"tasks\": [\n    {\n      \"target\": \"get_file_md5_hex\",\n      \"type\": \"method\",\n      \"importance\": \"medium\",\n      \"description\": \"负责本地文件的 MD5 指纹计算，核心包含分片读取与哈希累积，不涉及网络传输或数据库存储。\",\n      \"key_points\": [\n        \"[Skip] 无需深度检索\"\n      ]\n    },\n    {\n      \"target\": \"listdir_with_allowed_type\",\n      \"type\": \"method\",\n      \"importance\": \"low\",\n      \"description\": \"负责指定目录的文件过滤，核心包含后缀匹配与路径拼接，不涉及文件内容解析。\",\n      \"key_points\": [\n        \"[Skip] 无需深度检索\"\n      ]\n    },\n    {\n      \"target\": \"pdf_loader\",\n      \"type\": \"method\",\n      \"importance\": \"low\",\n      \"description\": \"负责 PDF 文档的解析加载，核心包含调用 LangChain 加载器，不涉及文档内容清洗。\",\n      \"key_points\": [\n        \"[Skip] 无需深度检索\"\n      ]\n    },\n    {\n      \"target\": \"txt_loader\",\n      \"type\": \"method\",\n      \"importance\": \"low\",\n      \"description\": \"负责 TXT 文档的解析加载，核心包含指定编码读取，不涉及复杂文本分块。\",\n      \"key_points\": [\n        \"[Skip] 无需深度检索\"\n      ]\n    }\n  ]\n}"
+    }
+  ],
+  "total_calls": 1
+}

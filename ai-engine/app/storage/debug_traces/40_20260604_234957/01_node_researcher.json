@@ -1,0 +1,24 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\config_handler.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_rag_config#9-11 --[references]--> yaml.load\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_rag_config#9-11 --[references]--> open\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_chroma_config#14-16 --[references]--> yaml.load\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_chroma_config#14-16 --[references]--> open\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_prompts_config#19-21 --[references]--> yaml.load\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_prompts_config#19-21 --[references]--> open\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_agent_config#24-26 --[references]--> yaml.load\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_config_handler.py#load_agent_config#24-26 --[references]--> open"
+    },
+    {
+      "source": "global_context",
+      "query": "class_map",
+      "content": "项目类名 → 文件路径映射：\n  VectorStoreService → G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\vector_store.py"
+    },
+    {
+      "source": "global_context",
+      "query": "file_tree",
+      "content": "项目文件结构概览：\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\agent_tools.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\vector_store.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\config_handler.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\file_handler.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py (python)"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Skip] 无需深度检索",
+      "content": "[缺失说明] 目标依赖未在当前上下文中命中，请 Writer 基于常规命名规范进行防御性描写，严禁编造具体的底层实现机制。"
+    }
+  ]
+}

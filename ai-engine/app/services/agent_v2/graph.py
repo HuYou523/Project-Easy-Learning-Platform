@@ -544,6 +544,9 @@ async def run_agentic_analysis_async(
         )
         os.makedirs(trace_dir, exist_ok=True)
         logger.info(f"[Debug Trace] 已启用节点级调试 Trace，输出目录: {trace_dir}")
+        # ── 启用 LLM 级别 Trace 收集 ──
+        from app.services.agent_v2.nodes import set_debug_trace_dir
+        set_debug_trace_dir(trace_dir)
 
     final_state = None
     rewrite_count = 0
@@ -609,6 +612,11 @@ async def run_agentic_analysis_async(
                     )
                     with open(trace_path, "w", encoding="utf-8") as f:
                         json.dump(pruned_data, f, ensure_ascii=False, indent=2)
+
+                    # ── LLM 调用 Trace：该节点内的所有 LLM 请求/响应/Token 详情 ──
+                    from app.services.agent_v2.nodes import dump_llm_traces
+                    dump_llm_traces(trace_step, node_name)
+
                     trace_step += 1
                 except Exception as e:
                     logger.warning(f"[Debug Trace] 节点 {node_name} Trace 落盘失败: {e}")
@@ -634,6 +642,12 @@ async def run_agentic_analysis_async(
     session_log.log_summary(payload)
     clear_session_logger()
     logger.info(f"工作流执行完毕: status={payload.get('status', 'unknown')}")
+
+    # ── 清理 LLM Trace 收集器（防止跨文件串扰） ──
+    if debug_mode:
+        from app.services.agent_v2.nodes import set_debug_trace_dir
+        set_debug_trace_dir(None)
+
     return payload
 
 

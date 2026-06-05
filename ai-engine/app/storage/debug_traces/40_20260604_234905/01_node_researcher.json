@@ -1,0 +1,49 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\vector_store.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService___init__#13-25 --[references]--> RecursiveCharacterTextSplitter\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService___init__#13-25 --[references]--> Chroma\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_skeleton#1-1 --[contains]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService___init__#13-25\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_get_retriever#27-28 --[references]--> as_retriever\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_skeleton#1-1 --[contains]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_get_retriever#27-28\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_load_document#30-100 --[references]--> tuple\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_load_document#30-100 --[references]--> logger.error\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_load_document#30-100 --[references]--> close\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_load_document#30-100 --[calls]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_get_file_documents#55-62\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_vector_store.py#VectorStoreService_load_document#30-100 --[references]--> pdf_loader"
+    },
+    {
+      "source": "global_context",
+      "query": "class_map",
+      "content": "项目类名 → 文件路径映射：\n  VectorStoreService → G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\vector_store.py"
+    },
+    {
+      "source": "global_context",
+      "query": "file_tree",
+      "content": "项目文件结构概览：\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\agent_tools.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\vector_store.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\config_handler.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\file_handler.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py (python)"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] Chroma.add_documents.写入契约",
+      "content": "Chroma.add_documents 写入契约未直接暴露，实际通过 VectorStoreService.load_document 方法实现：读取文件（txt/pdf）后经 RecursiveCharacterTextSplitter 分块，计算 MD5 去重，再调用 Chroma 实例的 add_documents 接口写入向量库。写入前需确保 collection_name、embedding_function、persist_directory 配置已初始化。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Concept] TextSplitter.分片机制",
+      "content": "TextSplitter采用递归字符分片机制，按chunk_size切分文本，重叠chunk_overlap长度，使用separators（如\\n、\\n\\n）作为优先分割点。若未达chunk_size则继续按字符递归切分，确保语义完整性。核心参数：chunk_size、chunk_overlap、separators、length_function=len。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[State] md5_hex_store.防重规则",
+      "content": "防重规则基于文件MD5哈希值实现：1. 通过get_file_md5_hex函数读取文件二进制流，分4KB块计算MD5；2. check_md5_hex检查该MD5是否已存在于chroma_conf['md5_hex_store']指定的记录文件中；3. 若存在则跳过，否则调用save_md5_hex将新MD5写入文件。核心机制为本地文件级去重，防止重复向量入库。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] Chroma.__init__.持久化参数",
+      "content": "Chroma.__init__ 的持久化参数为 persist_directory，用于指定向量数据的本地存储路径。若设置该参数，ChromaDB 将在磁盘上持久化存储向量数据，支持跨进程/重启恢复。配置示例：persist_directory='/path/to/chroma_db'。未设置则仅在内存中存储。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Concept] TextSplitter.分片策略",
+      "content": "TextSplitter采用递归字符分片策略，核心参数包括chunk_size（分块大小）、chunk_overlap（重叠长度）和separators（分割符列表）。通过递归尝试在指定分隔符处切分文本，若无法在分隔符处切分则按chunk_size强制切割。该策略确保语义完整性的同时控制上下文窗口。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[State] chroma_conf.加载路径",
+      "content": "chroma_conf.加载路径 的核心配置项为 persist_directory，用于指定 ChromaDB 向量库的持久化存储目录。该路径在 VectorStoreService 初始化时通过 chroma_conf[\"persist_directory\"] 读取并传入 Chroma 构造函数。配置文件路径由 load_chroma_config 函数从 config/chroma.yml 加载，支持自定义路径和 UTF-8 编码。"
+    }
+  ]
+}

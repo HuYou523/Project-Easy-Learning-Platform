@@ -1,0 +1,19 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\path_tool.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_path_tool.py#get_project_root#7-19 --[references]--> abspath\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_path_tool.py#get_project_root#7-19 --[references]--> dirname\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_path_tool.py#get_abs_path#22-29 --[calls]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_path_tool.py#get_project_root#7-19\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_path_tool.py#get_abs_path#22-29 --[references]--> join"
+    },
+    {
+      "source": "global_context",
+      "query": "file_tree",
+      "content": "项目文件结构概览：\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\file_handler.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\logger_handler.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\path_tool.py (python)"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "混合检索架构设计原理与实现方案",
+      "content": "混合检索架构融合向量检索（ChromaDB）与关键词检索（FTS5），通过并行查询后融合结果实现精度与召回率平衡。向量检索捕捉语义相似性，关键词检索保证精确匹配，最终采用加权融合策略（如RRF或Reciprocal Rank Fusion）提升整体排序质量。"
+    }
+  ]
+}

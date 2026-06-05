@@ -1,0 +1,49 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\rag_service.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService___init__#21-27 --[references]--> self._init_chain\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService___init__#21-27 --[references]--> VectorStoreService\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService___init__#21-27 --[references]--> PromptTemplate.from_template\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService___init__#21-27 --[references]--> get_retriever\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService___init__#21-27 --[references]--> load_rag_prompts\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService_skeleton#1-1 --[contains]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService___init__#21-27\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService__init_chain#29-31 --[references]--> StrOutputParser\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService_skeleton#1-1 --[contains]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService__init_chain#29-31\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService_retriever_docs#33-34 --[references]--> invoke\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService_skeleton#1-1 --[contains]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_rag_rag_service.py#RagSummarizeService_retriever_docs#33-34"
+    },
+    {
+      "source": "global_context",
+      "query": "class_map",
+      "content": "项目类名 → 文件路径映射：\n  RagSummarizeService → G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\rag_service.py"
+    },
+    {
+      "source": "global_context",
+      "query": "file_tree",
+      "content": "项目文件结构概览：\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\rag\\rag_service.py (python)"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] retriever.invoke 返回值类型",
+      "content": "retriever.invoke(query) 返回类型为 list[Document]，由 retriever_docs 方法明确声明。该方法调用 self.retriever.invoke(query)，而 self.retriever 来自 VectorStoreService.get_retriever()，其返回值为 ChromaDB 的 as_retriever 实例，配置 k 参数为 chroma_conf['k']。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Concept] LangChain Chain 执行机制",
+      "content": "LangChain Chain 执行机制基于管道式调用：PromptTemplate 输入模板 → print_prompt 输出格式化提示 → chat_model 调用大模型生成响应 → StrOutputParser 解析输出为字符串。链通过 | 操作符串联，invoke 触发执行，输入包含 query 和 context 上下文，实现 RAG 流水线。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[State] context 拼接与截断规则",
+      "content": "上下文拼接逻辑在 rag_summarize 方法中实现：遍历检索结果，按【参考资料{counter}】格式拼接 page_content 和 metadata，形成完整 context 字符串；最终通过 chain.invoke 将 query 与 context 传入 LLM。context 截断未显式处理，依赖链路下游控制。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] VectorStoreService.get_retriever 类型",
+      "content": "VectorStoreService.get_retriever() 返回 self.vector_store.as_retriever，搜索参数 k 由 chroma_conf['k'] 配置决定，用于控制返回的 top-k 相似文档数量。该方法为完整实现，无外部依赖，直接调用 ChromaDB 的检索接口，支持向量相似度匹配。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Concept] PromptTemplate 变量注入机制",
+      "content": "PromptTemplate 变量注入机制通过 `PromptTemplate.from_template()` 初始化模板，将预定义的 prompt 文本（如从 `load_rag_prompts()` 加载）转化为可参数化模板，后续通过 `.format()` 方法实现变量注入，支持动态填充占位符（如 {variable}），实现上下文驱动的提示生成。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[State] self.chain 管道组装顺序",
+      "content": "self.chain 的管道组装顺序为：PromptTemplate → print_prompt → chat_model → StrOutputParser，通过管道操作符 | 串联，形成端到端的 RAG 处理链。该顺序决定了输入先经提示模板格式化，再打印中间提示，随后由模型生成响应，最后解析为字符串输出。"
+    }
+  ]
+}

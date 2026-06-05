@@ -1,0 +1,31 @@
+{
+  "doc_plan": [
+    {
+      "target": "load_system_prompts",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责系统提示词配置文件的读取操作，核心包含配置键校验、绝对路径解析与文件流读取，不涉及提示词内容的解析或业务逻辑处理。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "load_rag_prompts",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责RAG总结提示词配置文件的读取操作，核心包含配置键校验、绝对路径解析与文件流读取，不涉及提示词内容的解析或业务逻辑处理。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "load_report_prompts",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责报告生成提示词配置文件的读取操作，核心包含配置键校验、绝对路径解析与文件流读取，不涉及提示词内容的解析或业务逻辑处理。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

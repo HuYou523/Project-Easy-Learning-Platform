@@ -61,7 +61,7 @@
           <div v-if="overviewLoading" class="loading-state">
             <el-skeleton :rows="12" animated />
           </div>
-          <MarkdownRenderer v-else-if="overviewContent" ref="overviewRendererRef" :content="overviewContent" />
+          <ApiDocViewer v-else-if="overviewContent" ref="overviewRendererRef" :content="overviewContent" />
           <div v-else class="empty-state">
             <el-empty description="暂无项目总览文档" />
           </div>
@@ -159,7 +159,7 @@
                   <h4 class="chunk-title">{{ chunk.chunkTitle }}</h4>
                   <span class="chunk-lines">L{{ chunk.startLine }}-L{{ chunk.endLine }}</span>
                 </div>
-                <div class="chunk-explanation" v-html="renderWithTerms(chunk.explanation)"></div>
+                <div class="chunk-explanation" v-html="renderChunkExplanation(chunk.explanation)"></div>
                 <div v-if="chunk.beginnerTrap" class="chunk-trap">
                   <span class="trap-icon">⚠️</span>
                   <span>{{ chunk.beginnerTrap }}</span>
@@ -211,8 +211,9 @@ import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
 import tippy from 'tippy.js'
 import 'tippy.js/dist/tippy.css'
 import 'tippy.js/themes/light.css'
-import MarkdownRenderer from '../components/MarkdownRenderer.vue'
+import ApiDocViewer from '../components/ApiDocViewer.vue'
 import { useTermStore } from '../stores/termStore'
+import MarkdownIt from 'markdown-it'
 
 let monacoModule = null
 let monacoEnvReady = false
@@ -232,6 +233,22 @@ function ensureMonacoEnvironment() {
 }
 
 const monacoLoading = ref(false)
+const treeRef = ref(null)
+const overviewRendererRef = ref(null)
+const editorWrapperRef = ref(null)
+const monacoContainerRef = ref(null)
+const asideBodyRef = ref(null)
+
+const currentFilePath = ref('')
+const currentFileId = ref(null)
+const activeChunkIndex = ref(-1)
+const activeFaqNames = ref([])
+
+let tippyInstances = []
+let editor = null
+let editorDecorations = []
+let highlightDecorations = []
+let dimDecorations = []
 
 async function loadMonaco() {
   if (monacoModule) return monacoModule
@@ -251,54 +268,34 @@ const termStore = useTermStore()
 
 const projectId = computed(() => route.params.projectId)
 
-const activeView = ref('OVERVIEW')
-const currentFilePath = ref('')
-const currentFileId = ref(null)
-
-const fileList = ref([])
-const fileTreeData = ref([])
-const fileDetail = ref(null)
-const overviewContent = ref('')
-const overviewLoading = ref(false)
-const fileLoading = ref(false)
-const globalFaqs = ref([])
-
-const activeChunkIndex = ref(-1)
-const activeFaqNames = ref([])
-const activeGlobalFaqNames = ref([])
-
-const treeRef = ref(null)
-const editorWrapperRef = ref(null)
-const monacoContainerRef = ref(null)
-const asideBodyRef = ref(null)
-const overviewRendererRef = ref(null)
-
-let editor = null
-let highlightDecorations = []
-let dimDecorations = []
-let tippyInstances = []
-
-const treeProps = { label: 'label', children: 'children' }
-
-const currentFileSummary = computed(() => {
-  if (!fileDetail.value) return null
-  if (fileDetail.value.summaryInfo) return fileDetail.value.summaryInfo
-  if (fileDetail.value.summaries && fileDetail.value.summaries.length) return fileDetail.value.summaries[0]
-  return null
-})
+const treeProps = { label: 'label', children: 'children', isLeaf: 'isLeaf' }
 
 function importanceType(level) {
-  if (level === '高') return 'danger'
-  if (level === '中') return 'warning'
-  return 'info'
+  const map = { '高': 'danger', '中': 'warning', '低': 'info', 'high': 'danger', 'medium': 'warning', 'low': 'info' }
+  return map[level] || 'info'
 }
 
-function escapeHtml(str) {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
+function escapeHtml(text) {
+  if (!text) return ''
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
+
+// ── Chunk 内嵌 Markdown 渲染器（纯 Markdown 调用树） ──
+const chunkMd = new MarkdownIt({ html: false, breaks: true, linkify: false })
+
+chunkMd.renderer.rules.fence = (tokens, idx) => {
+  const token = tokens[idx]
+  const lang = token.info ? token.info.trim() : ''
+  const escaped = token.content.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const cls = lang ? ' class="language-' + lang + '"' : ''
+  return '<pre class="chunk-code-block"><code' + cls + '>' + escaped + '</code></pre>'
+}
+
+function renderChunkExplanation(text) {
+  if (!text) return ''
+  let html = chunkMd.render(text)
+  html = termStore.interceptTerms(html)
+  return html
 }
 
 function renderWithTerms(text) {
@@ -329,6 +326,18 @@ function destroyTippyInstances() {
   tippyInstances.forEach(instance => instance.destroy())
   tippyInstances = []
 }
+
+const fileList = ref([])
+const fileTreeData = ref([])
+const fileDetail = ref(null)
+const overviewContent = ref('')
+const overviewLoading = ref(false)
+const fileLoading = ref(false)
+const globalFaqs = ref([])
+
+const activeView = ref('OVERVIEW')
+
+const currentFileSummary = computed(() => fileDetail.value?.summaryInfo || null)
 
 async function loadFileList() {
   try {
@@ -392,6 +401,7 @@ async function loadFileDetail(filePath) {
     await nextTick()
     initMonaco()
     bindTippyTooltips()
+
   } catch (e) {
     console.error('加载文件详情失败:', e)
     fileDetail.value = null
@@ -767,10 +777,10 @@ onBeforeUnmount(() => {
 }
 
 .ws-aside {
-  width: 350px;
-  min-width: 350px;
-  background: #fafbfc;
-  border-left: 1px solid #e4e7ed;
+  width: 450px;
+  min-width: 450px;
+  background: #fcfdfe;
+  border-left: 1px solid #eaedf2;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -827,35 +837,37 @@ onBeforeUnmount(() => {
 }
 
 .summary-hero {
-  padding: 16px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
+  padding: 18px;
+  background: #f8faff;
+  border-bottom: 2px solid #e8eef5;
 }
 
 .summary-module {
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 1px;
-  opacity: 0.85;
-  margin-bottom: 4px;
+  color: #7c8db5;
+  margin-bottom: 6px;
 }
 
 .summary-one-line {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
+  color: #2c3e50;
   margin-bottom: 8px;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .summary-analogy {
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  background: rgba(255, 255, 255, 0.18);
+  background: #eef1f8;
   border-radius: 8px;
   padding: 8px 12px;
   font-size: 13px;
+  color: #5a6a7e;
   line-height: 1.5;
 }
 
@@ -864,10 +876,10 @@ onBeforeUnmount(() => {
 }
 
 .section-label {
-  padding: 12px 16px 6px;
+  padding: 14px 18px 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #909399;
+  color: #8e99b0;
   letter-spacing: 0.5px;
 }
 
@@ -877,31 +889,30 @@ onBeforeUnmount(() => {
 
 .chunk-card {
   background: #fff;
-  border-radius: 8px;
-  padding: 12px 14px;
-  margin: 0 12px 8px;
-  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 0 14px 10px;
+  border: 1px solid #edf0f5;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: all 0.15s ease;
 }
 
 .chunk-card:hover {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-  transform: translateY(-1px);
+  border-color: #c8d6e5;
+  background: #fcfdff;
 }
 
 .chunk-card.is-active {
-  border-color: #409eff;
-  box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.15);
+  border-color: #6c8ce0;
+  background: #f5f8fe;
 }
 
 .chunk-card.is-core {
-  border-left: 3px solid #409eff;
+  border-left: 3px solid #6c8ce0;
 }
 
 .chunk-card.is-non-core {
-  border-left: 3px solid #c0c4cc;
+  border-left: 3px solid #d5dce6;
 }
 
 .chunk-header {
@@ -920,13 +931,13 @@ onBeforeUnmount(() => {
 }
 
 .badge-core {
-  background: #ecf5ff;
-  color: #409eff;
+  background: #eef3fe;
+  color: #5a7fd0;
 }
 
 .badge-aux {
-  background: #f4f4f5;
-  color: #909399;
+  background: #f1f3f6;
+  color: #8e99b0;
 }
 
 .chunk-title {
@@ -949,20 +960,59 @@ onBeforeUnmount(() => {
 
 .chunk-explanation {
   font-size: 13px;
-  color: #606266;
+  color: #526374;
+  line-height: 1.65;
+}
+
+.chunk-explanation :deep(p) {
+  margin: 6px 0;
+}
+
+.chunk-explanation :deep(strong) {
+  color: #3a4a5e;
+  font-weight: 600;
+}
+
+.chunk-explanation :deep(ul),
+.chunk-explanation :deep(ol) {
+  padding-left: 20px;
+  margin: 6px 0;
+}
+
+.chunk-explanation :deep(li) {
+  margin: 3px 0;
+}
+
+.chunk-mermaid-wrapper .mermaid-fallback {
+  color: #909399;
+  font-size: 13px;
+  padding: 8px;
+}
+
+/* Chunk 内嵌行内代码块 */
+.chunk-explanation :deep(.chunk-code-block) {
+  margin: 8px 0;
+  padding: 10px 14px;
+  background: #f6f8fb;
+  border: 1px solid #e8ecf2;
+  border-radius: 8px;
+  font-size: 12px;
   line-height: 1.6;
+  font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+  overflow-x: auto;
 }
 
 .chunk-trap {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
-  margin-top: 8px;
-  padding: 6px 10px;
-  background: #fdf6ec;
-  border-radius: 6px;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: #fef8f0;
+  border: 1px solid #f5e6d3;
+  border-radius: 8px;
   font-size: 12px;
-  color: #e6a23c;
+  color: #b87a2c;
   line-height: 1.5;
 }
 
@@ -980,12 +1030,12 @@ onBeforeUnmount(() => {
 
 .faq-collapse :deep(.el-collapse-item__header) {
   background: transparent;
-  border-bottom: 1px solid #f0f2f5;
-  padding: 0 16px;
+  border-bottom: 1px solid #edf0f5;
+  padding: 0 18px;
   height: auto;
   line-height: 1.6;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 
 .faq-collapse :deep(.el-collapse-item__wrap) {
@@ -994,19 +1044,19 @@ onBeforeUnmount(() => {
 }
 
 .faq-collapse :deep(.el-collapse-item__content) {
-  padding: 8px 16px 12px;
+  padding: 10px 18px 14px;
 }
 
 .faq-question {
   font-size: 13px;
   font-weight: 500;
-  color: #303133;
+  color: #475569;
 }
 
 .faq-answer {
   font-size: 13px;
-  color: #606266;
-  line-height: 1.6;
+  color: #526374;
+  line-height: 1.65;
 }
 </style>
 

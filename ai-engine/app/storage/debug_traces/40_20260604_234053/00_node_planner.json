@@ -1,0 +1,31 @@
+{
+  "doc_plan": [
+    {
+      "target": "monitor_tool",
+      "type": "method",
+      "importance": "high",
+      "description": "负责 ToolCallRequest 的拦截与执行监控，核心包含日志记录与异常捕获，不涉及业务逻辑处理。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "log_before_model",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责 AgentState 消息队列的预执行日志输出，核心包含消息长度统计与内容截取，不涉及模型推理逻辑。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "report_prompt_switch",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责 Runtime 上下文的报告标识路由，核心包含状态读取与提示词加载分发，不涉及提示词内容生成。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "doc_plan": [
+    {
+      "target": "load_document",
+      "type": "method",
+      "importance": "high",
+      "description": "负责本地文档的解析与入库，核心包含MD5去重、格式路由、文本切分与向量持久化，不涉及外部API调用。",
+      "key_points": [
+        "[Call] Chroma.add_documents.写入契约",
+        "[Concept] TextSplitter.分片机制",
+        "[State] md5_hex_store.防重规则"
+      ]
+    },
+    {
+      "target": "__init__与get_retriever",
+      "type": "aggregated_group",
+      "importance": "medium",
+      "description": "负责向量客户端与切分器的初始化，核心包含连接参数注入与检索器构建，不涉及数据写入操作。",
+      "key_points": [
+        "[Call] Chroma.__init__.持久化参数",
+        "[Concept] TextSplitter.分片策略",
+        "[State] chroma_conf.加载路径"
+      ]
+    }
+  ]
+}

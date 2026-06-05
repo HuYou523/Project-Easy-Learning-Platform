@@ -1,0 +1,13 @@
+{
+  "doc_plan": [
+    {
+      "target": "get_logger",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责 Logger 实例的初始化与配置，核心包含防重复注册校验、控制台与文件双通道 Handler 构建及格式化器绑定，不涉及业务日志打印逻辑与日志轮转策略。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

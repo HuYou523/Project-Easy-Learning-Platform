@@ -1,0 +1,14 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#monitor_tool#13-32 --[references]--> str\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#monitor_tool#13-32 --[references]--> logger.info\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#monitor_tool#13-32 --[references]--> logger.error\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#monitor_tool#13-32 --[references]--> handler\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#log_before_model#36-44 --[references]--> logger.info\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#log_before_model#36-44 --[references]--> logger.debug\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#log_before_model#36-44 --[references]--> len\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#log_before_model#36-44 --[references]--> strip\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#log_before_model#36-44 --[references]--> type\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_tools_middleware.py#report_prompt_switch#48-53 --[references]--> get"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "混合检索架构设计原理与实现方案",
+      "content": "混合检索架构结合ChromaDB向量检索与FTS5全文检索，通过并行查询后融合排序实现语义+关键词双维度召回。ChromaDB处理语义相似性匹配，FTS5负责精确词项匹配，最终采用加权融合策略（如BM25+余弦相似度）提升召回精度。适用于需兼顾语义理解与关键词强约束的场景。"
+    }
+  ]
+}

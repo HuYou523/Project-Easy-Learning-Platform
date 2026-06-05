@@ -47,6 +47,9 @@ IGNORE_DIRS: Set[str] = {
 
 MAX_FILE_SIZE = 500 * 1024
 
+_BLOCK_SPLIT_THRESHOLD = 150
+"""单体方法超过此行数触发块级拆分 (Block-level Splitting)"""
+
 
 class SemanticChunker:
     """
@@ -455,6 +458,7 @@ class SemanticChunker:
                             if idx == 0
                             else ChunkType.METHOD_BODY_PART
                         ),
+                        parent_symbol=meth_raw.get("name", ""),
                     )
                     chunks.append(chunk)
                     counter += 1
@@ -486,6 +490,7 @@ class SemanticChunker:
         counter: int,
         part_number: str,
         chunk_type: ChunkType,
+        parent_symbol: Optional[str] = None,
     ) -> CodeChunk:
         context_header = self._build_context_header(
             file_path=file_info.file_path,
@@ -509,6 +514,17 @@ class SemanticChunker:
         if doc_comment:
             full_source = f"{doc_comment}\n{full_source}"
 
+        metadata: Dict[str, Any] = {
+            "part_number": part_number,
+        }
+        if parent_symbol:
+            metadata["parent_symbol"] = parent_symbol
+        metadata.update({
+            k: v
+            for k, v in meth_raw.items()
+            if k not in ("source_code", "ast_node", "doc_comment", "calls")
+        })
+
         return CodeChunk(
             chunk_id=chunk_id,
             file_path=file_info.file_path,
@@ -526,66 +542,150 @@ class SemanticChunker:
             calls=meth_raw.get("calls", []),
             imports=file_info.imports[:10],
             doc_comment=doc_comment,
-            metadata={
-                "part_number": part_number,
-                **{
-                    k: v
-                    for k, v in meth_raw.items()
-                    if k
-                    not in (
-                        "source_code",
-                        "ast_node",
-                        "doc_comment",
-                        "calls",
-                    )
-                },
-            },
+            metadata=metadata,
         )
 
     def _split_large_method(
         self, meth_raw: Dict[str, Any], source_str: str
     ) -> List[Dict[str, Any]]:
-        """将超大方法按阈值拆分为多个子块"""
+        """
+        将超长单体方法按控制流边界拆分为逻辑独立的子块 (Block-level Splitting)。
+
+        拆分策略：
+        1. 提取方法签名（方法名、参数、修饰符，到 '{' 为止）
+        2. 扫描方法体，通过括号深度检测顶级的 if/else/try/catch/for/while 块
+        3. 在每个顶级控制流语句的起始处切分，确保子块逻辑完整
+
+        Args:
+            meth_raw: 原始方法解析数据
+            source_str: 文件完整源码字符串
+
+        Returns:
+            子块列表，每项含 source / start_line / end_line
+        """
         src = meth_raw.get("source_code", "")
         lines = src.split("\n")
+        total = len(lines)
+        if total <= _BLOCK_SPLIT_THRESHOLD:
+            return []
 
-        header_lines = []
-        body_started = False
-        for line in lines:
-            header_lines.append(line)
-            if "{" in line:
-                body_started = True
-            elif body_started and len(header_lines) > 3:
+        # ── 1. 提取方法签名 ──
+        sig_end = 0
+        brace_depth = 0
+        for i, line in enumerate(lines):
+            sig_end = i + 1
+            brace_depth += line.count("{") - line.count("}")
+            if brace_depth == 1 and "{" in line:
                 break
-            if len("\n".join(header_lines)) > 500:
+            if i >= 7:
                 break
+        signature_lines = lines[:sig_end]
+        body_start = sig_end
 
-        parts = [{"source": "\n".join(header_lines), "start_line": meth_raw.get("start_line", 0), "end_line": meth_raw.get("start_line", 0) + len(header_lines)}]
+        # ── 2. 扫描方法体，定位顶级控制流边界 ──
+        _BLOCK_KEYWORDS = ("if", "else", "for", "while", "do",
+                           "try", "catch", "finally", "switch", "case")
 
-        remaining = lines[len(header_lines):]
-        current_batch: List[str] = []
-        current_start = meth_raw.get("start_line", 0) + len(header_lines)
+        split_points: list[int] = []
+        current_depth = 0
+        for ch in "".join(lines[:sig_end]):
+            if ch == "{": current_depth += 1
+            elif ch == "}": current_depth -= 1
+        original_depth = current_depth
 
-        for i, line in enumerate(remaining):
-            current_batch.append(line)
-            size = len("\n".join(current_batch))
-            if size >= self.max_chunk_chars * 0.8 or len(current_batch) >= self.max_chunk_lines * 0.8:
+        in_comment_block = False
+        for i in range(body_start, total):
+            line = lines[i]
+            stripped = line.strip()
+            if not stripped:
+                continue
+            if stripped.startswith("/*"):
+                in_comment_block = True
+                continue
+            if in_comment_block:
+                if "*/" in stripped:
+                    in_comment_block = False
+                continue
+            if stripped.startswith("//") or stripped.startswith("*"):
+                continue
+
+            open_b = stripped.count("{") - stripped.count("}")
+            new_depth = current_depth + open_b
+            is_top_level = (current_depth == original_depth
+                            and open_b > 0
+                            and new_depth == current_depth + 1)
+            if is_top_level:
+                first_word = stripped.split()[0].rstrip("({:") if stripped.split() else ""
+                if first_word in _BLOCK_KEYWORDS:
+                    split_points.append(i)
+            current_depth = new_depth
+
+        # ── 3. 兜底：无充足边界时均匀切分 ──
+        if len(split_points) < 2:
+            step = total // 3
+            split_points = list(range(step, total - 5, step))
+
+        split_points = sorted(set(split_points))
+        min_offset = max(3, int(total * 0.05))
+        split_points = [p for p in split_points
+                        if min_offset <= p < total - min_offset]
+
+        meth_start = meth_raw.get("start_line", 0)
+        parts: list[dict] = []
+
+        # 首块：签名
+        parts.append({
+            "source": "\n".join(signature_lines),
+            "start_line": meth_start,
+            "end_line": meth_start + sig_end - 1,
+        })
+
+        prev = sig_end
+        for sp in split_points:
+            if sp <= prev:
+                continue
+            seg = lines[prev:sp]
+            if seg:
                 parts.append({
-                    "source": "\n".join(current_batch),
-                    "start_line": current_start,
-                    "end_line": current_start + len(current_batch) - 1,
+                    "source": "\n".join(seg),
+                    "start_line": meth_start + prev,
+                    "end_line": meth_start + sp - 1,
                 })
-                current_batch = []
-                current_start += i + 1
+            prev = sp
+        if prev < total:
+            tail = lines[prev:]
+            if tail:
+                parts.append({
+                    "source": "\n".join(tail),
+                    "start_line": meth_start + prev,
+                    "end_line": meth_start + total - 1,
+                })
 
-        if current_batch:
-            parts.append({
-                "source": "\n".join(current_batch),
-                "start_line": current_start,
-                "end_line": current_start + len(current_batch) - 1,
-            })
-
-        return parts
+        # ── 4. 子块递归兜底 ──
+        final_parts: list[dict] = []
+        for p in parts:
+            plines = p["source"].split("\n")
+            if len(plines) > _BLOCK_SPLIT_THRESHOLD:
+                sub_step = len(plines) // 3
+                sp_prev = 0
+                for sp2 in range(sub_step, len(plines), sub_step):
+                    seg = plines[sp_prev:sp2]
+                    if seg:
+                        final_parts.append({
+                            "source": "\n".join(seg),
+                            "start_line": p["start_line"] + sp_prev,
+                            "end_line": p["start_line"] + sp2 - 1,
+                        })
+                    sp_prev = sp2
+                if sp_prev < len(plines):
+                    final_parts.append({
+                        "source": "\n".join(plines[sp_prev:]),
+                        "start_line": p["start_line"] + sp_prev,
+                        "end_line": p["end_line"],
+                    })
+            else:
+                final_parts.append(p)
+        return final_parts
 
     @staticmethod
     def _build_context_header(

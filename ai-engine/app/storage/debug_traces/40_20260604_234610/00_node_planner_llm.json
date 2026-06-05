@@ -1,0 +1,14 @@
+{
+  "node": "planner",
+  "llm_calls": [
+    {
+      "agent": "planner",
+      "model": "qwen3.5-plus-2026-04-20",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_preview": "你是一位架构级代码分析师与高级技术规划师。你的核心职责是基于提取的 AST（抽象语法树）数据，制定确定性的、指令化的模块化文档大纲。\n\n## 核心输入解析原则\n1. calls (调用关系): 评估外部依赖的扇出程度。\n2. annotations (注解): 识别架构级语义（如事务、网关、切面）。\n\n## 字段规范化契约 (绝对红线)\n你输出的 JSON 文本必须严格遵循以下“公式化”语言标准，\nAST 数据如下：\n{\n  \"project_path\": \"G:\\\\Ai_Project\\\\projectStudyHelper\\\\backend\\\\easy_study_demo\\\\storage\\\\projects\\\\40\\\\source\",\n  \"language\": \"python\",\n  \"chunks\": [\n    {\n      \"chunk_id\": \"G:_Ai_Projec",
+      "output_preview": "{\n  \"file_role\": \"RAG检索增强生成服务类\",\n  \"complexity\": \"medium\",\n  \"global_summary_focus\": \"作为AI应用层的RAG检索增强组件，其核心通过调度 VectorStoreService 和 LangChain Chain 组件来完成基于向量检索的上下文组装与大模型摘要生成闭环。\",\n  \"tasks\": [\n    {\n      \"target\": \"rag_summarize\",\n      \"type\": \"method\",\n      \"importance\": \"high\",\n      \"description\": \"负责 Query 字符串的检索增强摘要生成，核心包含向量召回、上下文拼接与链式调用，不涉及原始文档的持久化存储。\",\n      \"key_points\": [\n        \"[Call] retriever.invoke 返回值类型\",\n        \"[Concept] LangChain Chain 执行机制\",\n        \"[State] context 拼接与截断规则\"\n      ]\n    },\n    {\n      \"target\": \"__init__&_init_chain\",\n      \"type\": \"aggregated_group\",\n      \"importance\": \"medium\",\n      \"description\": \"负责 RAG 链路与检索器的初始化配置，核心包含向量服务实例化、Prompt 加载与 LangChain 管道组装，不涉及运行时业务逻辑处理。\",\n      \"key_points\": [\n        \"[Call] VectorStoreService.get_retriever 类型\",\n        \"[Concept] PromptTemplate 变量注入机制\",\n        \"[State] self.chain 管道组装顺序\"\n      ]\n    }\n  ]\n}"
+    }
+  ],
+  "total_calls": 1
+}

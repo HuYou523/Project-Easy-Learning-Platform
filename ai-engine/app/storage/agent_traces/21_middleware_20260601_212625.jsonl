@@ -1,6 +1,0 @@
-{"event": "session_start", "project_id": "21", "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\21\\source\\agent\\tools\\middleware.py", "timestamp": "2026-06-01 21:26:25", "ts_epoch": 1780320385.376}
-{"event": "node_start", "agent": "pipeline", "input": {"project_id": "21", "file_path": "G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\21\\source\\agent\\tools\\midd\n... [截断: 原始 109 字符]", "ast_summary": "... (dict, len=2)", "context_keys": "... (list, len=4)"}, "timestamp": "2026-06-01 21:26:25", "ts_epoch": 1780320385.376}
-{"event": "node_end", "agent": "planner", "duration_sec": 3.49, "llm_calls_in_node": 1, "llm_calls_total": 0, "output": {"doc_plan": "[4 条大纲计划]"}, "timestamp": "2026-06-01 21:26:28", "ts_epoch": 1780320388.865}
-{"event": "node_start", "agent": "pipeline", "input": {"current_node": "planner"}, "timestamp": "2026-06-01 21:26:28", "ts_epoch": 1780320388.865}
-{"event": "node_end", "agent": "researcher", "duration_sec": 25.993, "llm_calls_in_node": 0, "llm_calls_total": 0, "output": {"retrieved_contexts": "[9 条上下文]"}, "timestamp": "2026-06-01 21:26:51", "ts_epoch": 1780320411.369}
-{"event": "node_start", "agent": "pipeline", "input": {"current_node": "researcher"}, "timestamp": "2026-06-01 21:26:51", "ts_epoch": 1780320411.37}

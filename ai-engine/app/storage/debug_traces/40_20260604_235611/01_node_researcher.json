@@ -1,0 +1,14 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\utils\\prompt_loader.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_system_prompts#6-17 --[references]--> str\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_system_prompts#6-17 --[references]--> logger.error\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_system_prompts#6-17 --[references]--> open\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_system_prompts#6-17 --[references]--> read\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_system_prompts#6-17 --[references]--> get_abs_path\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_rag_prompts#20-31 --[references]--> str\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_rag_prompts#20-31 --[references]--> logger.error\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_rag_prompts#20-31 --[references]--> open\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_rag_prompts#20-31 --[references]--> read\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_utils_prompt_loader.py#load_rag_prompts#20-31 --[references]--> get_abs_path"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Skip] 无需深度检索",
+      "content": "[缺失说明] 目标依赖未在当前上下文中命中，请 Writer 基于常规命名规范进行防御性描写，严禁编造具体的底层实现机制。"
+    }
+  ]
+}

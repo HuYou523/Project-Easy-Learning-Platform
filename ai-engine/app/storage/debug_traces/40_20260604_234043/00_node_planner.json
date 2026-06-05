@@ -1,0 +1,26 @@
+{
+  "doc_plan": [
+    {
+      "target": "__init__",
+      "type": "method",
+      "importance": "high",
+      "description": "负责 ReactAgent 实例的依赖注入与智能体初始化，核心包含加载系统提示词、组装工具链与中间件、调用工厂方法构建Agent，不涉及实际业务逻辑执行与外部API直连。",
+      "key_points": [
+        "[Call] create_agent 参数契约",
+        "[Concept] 中间件执行顺序",
+        "[State] self.agent 线程安全"
+      ]
+    },
+    {
+      "target": "execute_stream",
+      "type": "method",
+      "importance": "high",
+      "description": "负责用户查询请求的流式调用与内容输出，核心包含构造输入字典、调用Agent流式接口、过滤并格式化消息内容，不涉及复杂上下文管理或持久化存储。",
+      "key_points": [
+        "[Call] stream 接口数据格式",
+        "[Concept] values 模式机制",
+        "[State] context 标记传递"
+      ]
+    }
+  ]
+}

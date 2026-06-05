@@ -1,0 +1,49 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\react_agent.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent___init__#10-17 --[references]--> load_system_prompts\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent___init__#10-17 --[references]--> create_agent\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent_skeleton#1-1 --[contains]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent___init__#10-17\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent_execute_stream#19-30 --[references]--> strip\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent_execute_stream#19-30 --[references]--> stream\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent_skeleton#1-1 --[contains]--> G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_agent_react_agent.py#ReactAgent_execute_stream#19-30"
+    },
+    {
+      "source": "global_context",
+      "query": "class_map",
+      "content": "项目类名 → 文件路径映射：\n  ReactAgent → G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\react_agent.py"
+    },
+    {
+      "source": "global_context",
+      "query": "file_tree",
+      "content": "项目文件结构概览：\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\react_agent.py (python)\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\agent\\tools\\middleware.py (python)"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] create_agent 参数契约",
+      "content": "create_agent 参数契约：model（必选，模型实例）、system_prompt（必选，系统提示词）、tools（可选，工具列表）、middleware（可选，中间件列表）。参数需按此结构传入，其中 tools 和 middleware 均为可迭代对象。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "Node.js Express 中间件执行顺序机制",
+      "content": "Node.js Express 中间件执行顺序遵循栈式（LIFO）原则，按注册顺序从前往后依次调用。每个中间件函数接收 req、res、next 三个参数，通过调用 next() 进入下一个中间件；若未调用 next()，则后续中间件不会执行。支持同步与异步处理，异步中间件需确保 next() 在异步操作完成后调用，否则会阻塞请求流程。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[State] self.agent 线程安全",
+      "content": "[缺失说明] 目标依赖未在当前上下文中命中，请 Writer 基于常规命名规范进行防御性描写，严禁编造具体的底层实现机制。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Call] stream 接口数据格式",
+      "content": "execute_stream 方法返回生成流，通过 stream_mode=\"values\" 模式逐块输出消息内容；每次 yield 返回最新消息的 content 字段，经 strip() 处理后追加换行符，形成连续文本流。上下文参数 context 控制报告开关（report=False）。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[Concept] values 模式机制",
+      "content": "values 模式是 stream_mode 的一种运行模式，用于流式输出时仅返回消息内容（content）字段，忽略其他元数据。在 execute_stream 方法中通过设置 stream_mode=\"values\" 并传入 context={\"report\": False} 实现，适用于需要纯文本流输出的场景。"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "[State] context 标记传递",
+      "content": "context 标记传递通过 ReactAgent.execute_stream 的 context 参数实现，其值为 {'report': False}，用于控制提示词切换逻辑；rag_summarize 方法将检索到的文档拼接为 context 字符串，注入至 LLM 输入中，形成上下文增强；fill_context_for_report 仅为占位返回，无实际上下文处理逻辑。"
+    }
+  ]
+}

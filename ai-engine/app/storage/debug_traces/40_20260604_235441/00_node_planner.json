@@ -1,0 +1,22 @@
+{
+  "doc_plan": [
+    {
+      "target": "get_project_root",
+      "type": "method",
+      "importance": "low",
+      "description": "负责工程根目录的解析动作，核心包含获取当前文件路径与向上回溯目录层级，不涉及外部配置加载。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "get_abs_path",
+      "type": "method",
+      "importance": "low",
+      "description": "负责相对路径的转换动作，核心包含获取根目录与执行路径拼接，不涉及文件系统状态校验。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

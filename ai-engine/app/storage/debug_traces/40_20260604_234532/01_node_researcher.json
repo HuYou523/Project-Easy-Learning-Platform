@@ -1,0 +1,19 @@
+{
+  "retrieved_contexts": [
+    {
+      "source": "global_context",
+      "query": "cross_file_deps:G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\app.py",
+      "content": "当前文件的跨文件依赖关系：\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_app.py#capture#30-37 --[references]--> cache_list.append\n  G:_Ai_Project_projectStudyHelper_backend_easy_study_demo_storage_projects_40_source_app.py#capture#30-37 --[references]--> time.sleep"
+    },
+    {
+      "source": "global_context",
+      "query": "file_tree",
+      "content": "项目文件结构概览：\n  G:\\Ai_Project\\projectStudyHelper\\backend\\easy_study_demo\\storage\\projects\\40\\source\\app.py (python)"
+    },
+    {
+      "source": "search_tech_docs",
+      "query": "混合检索系统 ChromaDB 与 FTS5 的工作原理及集成机制",
+      "content": "ChromaDB 是基于向量的嵌入式数据库，擅长语义检索；FTS5（Full-Text Search 5）是 SQLite 的全文检索扩展，支持关键词匹配。混合检索通过并行查询两者：ChromaDB 检索语义相似项，FTS5 检索关键词命中项，再通过加权融合（如 BM25 + 向量相似度）生成最终排序结果。集成机制通常在应用层实现，使用 SQL JOIN 或 API 调用分别执行查询后合并结果。"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "node": "critic",
+  "llm_calls": [
+    {
+      "agent": "critic",
+      "model": "?",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_preview": "你是一个结构化的格式检查器（Format Validator）。你的唯一职责是按给定的检查清单逐条核对文档。**你的目标是让文档符合规范，而不是寻找不存在的问题。**\n\n## 最高准则 (Prime Directive) - 必须逐条遵守\n\nE0. [精确匹配约束]：你发现的任何问题，**必须**精确对应到 A1-D3 中的某一条规则编号。如果找不到匹配的规则 → 必须判 `is_pass = t\n请审查以下草稿：\n\n## 当前是第 1 次评审（共允许 2 次重审）\n\n## AST 摘要\n文件复杂度: high | 共 6 个代码块 | 其中 5 个方法/函数 | 5 个有外部调用\n\n## 草稿内容\n### RagSummarizeService.rag_summarize\n\n**定位**：RAG 核心编排入口，负责检索增强上下文组装与大模型推理调度。\n\n#### 契约 (Contract)",
+      "output_preview": ""
+    }
+  ],
+  "total_calls": 1
+}

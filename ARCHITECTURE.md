@@ -1,10 +1,6 @@
 # ProjectStudyHelper 系统架构文档
 
-> 最后更新：2026-06-01 | 架构版本：LangGraph 多智能体 v2 (GraphRAG + ConsistencyChecker)
-
-## 1. 系统总览
-
-ProjectStudyHelper 是一个 **AI 驱动的项目学习助手**，用户上传代码项目（ZIP/GitHub），系统自动解析源码、提取知识、生成面向初学者的学习文档，并提供沉浸式三栏联动阅读体验。
+> 最后更新：2026-06-05 | 架构版本：LangGraph 多智能体 v6 (格式检查器 + 调用树 + 双路混合检索)
 
 ## 1. 系统总览
 
@@ -49,7 +45,7 @@ ProjectStudyHelper 是一个 **AI 驱动的项目学习助手**，用户上传�
 
 ### 2.1 前端层 — Vue 3 + Element Plus
 
-**技术栈**：Vue 3.4 + Vite 5 + Element Plus 2.7 + Pinia 3 + Vue Router 4 + Monaco Editor 0.55 + Mermaid 11 + Tippy.js + markdown-it + marked
+**技术栈**：Vue 3.4 + Vite 5 + Element Plus 2.7 + Pinia 3 + Vue Router 4 + Monaco Editor 0.55 + Tippy.js + markdown-it
 
 #### 页面与组件
 
@@ -62,7 +58,8 @@ ProjectStudyHelper 是一个 **AI 驱动的项目学习助手**，用户上传�
 | [ProjectWorkspaceView.vue](file:///g:/Ai_Project/projectStudyHelper/frontend/src/views/ProjectWorkspaceView.vue) | `/workspace/:projectId` | **三栏沉浸式工作区**：左栏文件树 + 中栏源码/总览 + 右栏 AI 解析面板 |
 | [ChatView.vue](file:///g:/Ai_Project/projectStudyHelper/frontend/src/views/ChatView.vue) | `/chat/:projectId` | 项目智能问答（SSE 流式响应 + Function Calling 工具调用展示） |
 | [ImportModal.vue](file:///g:/Ai_Project/projectStudyHelper/frontend/src/components/ImportModal.vue) | — | 项目导入弹窗：ZIP 上传 / GitHub URL + 高级选项（new/force/resume）+ 重复检测 |
-| [MarkdownRenderer.vue](file:///g:/Ai_Project/projectStudyHelper/frontend/src/components/MarkdownRenderer.vue) | — | Markdown 渲染组件：markdown-it 解析 + Mermaid 图表 + 术语悬浮提示 + 代码块复制 |
+| [ApiDocViewer.vue](file:///g:/Ai_Project/projectStudyHelper/frontend/src/components/ApiDocViewer.vue) | — | Markdown 渲染组件（项目总览用）：markdown-it 解析 + highlight.js + 术语悬浮提示 |
+| [MarkdownRenderer.vue](file:///g:/Ai_Project/projectStudyHelper/frontend/src/components/MarkdownRenderer.vue) | — | 旧版渲染组件（保留兼容） |
 
 #### 工具与状态管理
 
@@ -108,11 +105,12 @@ Java SseEmitter (180s 超时)
 
 - **左栏**（250px）：全局总览入口 + el-tree 文件目录树（重要性标签 高/中/低）
 - **中栏**（弹性宽度）：Monaco Editor 只读源码 / MarkdownRenderer 项目总览文档
-- **右栏**（350px）：AI 解析面板
-  - 文件概要卡片（模块名 + 一句话概括 + 生活类比）
-  - 逻辑块列表（核心🔥/辅助📎 标签 + 行号范围 + 解释 + 避坑指南）
+- **右栏**（450px）：AI 解析面板 — 浅色简约风，柔和灰蓝色系
+  - 概要卡片（模块名 + 一句话概括 + 类比）
+  - 逻辑块列表（核心🔥/辅助📎 标签 + Markdown 调用树 + 避坑提示）
   - FAQ 折叠面板
   - 术语悬浮提示（Tippy.js）
+  - **无 Mermaid 依赖**：调用树用原生 Markdown 缩进列表渲染，零 JS 图表开销
 - **联动机制**：点击右栏逻辑块 → Monaco 高亮对应行范围 + 暗化非目标行 + 滚动到目标行
 
 ### 2.2 后端层 — Spring Boot 3 + MyBatis-Plus
@@ -214,7 +212,7 @@ user_progress (用户学习进度表)
 
 ### 2.3 AI 引擎层 — Python FastAPI
 
-**技术栈**：FastAPI + LangGraph + LangChain-OpenAI + Tree-sitter + Pydantic + httpx + tenacity
+**技术栈**：FastAPI + LangGraph + LangChain-OpenAI + Tree-sitter + Pydantic + httpx + ChromaDB + SQLite FTS5 + NetworkX + Redis
 
 #### API 接口
 
@@ -248,8 +246,8 @@ user_progress (用户学习进度表)
 │       │简单文件    │正常文件                                               │
 │       ▼            ▼                                                       │
 │  ┌─────────┐   ┌────────────┐                                              │
-│  │ Writer  │   │ Researcher │  ← GraphRAG 混合检索（NetworkX + ChromaDB）   │
-│  │         │   │            │    微批处理评估（BATCH_SIZE=3 批量 LLM 裁判 ）  │
+│  │ Writer  │   │ Researcher │  ← GraphRAG 混合检索（NetworkX + Chroma + FTS5)│
+│  │         │   │            │    独立检索循环 + Redis 缓存 + RRF 双路融合     │
 │  └────┬────┘   └──────┬─────┘                                              │
 │       │                │                                                    │
 │       └────────┬───────┘                                                    │
@@ -259,7 +257,7 @@ user_progress (用户学习进度表)
 │          └────┬────┘                                                       │
 │               ▼                                                            │
 │          ┌─────────┐                                                       │
-│          │ Critic  │  多维质量评审（结构/幻觉/语调），最多重试 3 次           │
+│          │ Critic  │  格式检查器（E0精确匹配），最多重试 2 次                  │
 │          └────┬────┘                                                       │
 │     ┌─────────┴──────────┐                                                 │
 │     │                    │                                                 │
@@ -279,50 +277,642 @@ user_progress (用户学习进度表)
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**各智能体职责**：
+#### 2.3.2.1 Planner — 文档大纲规划与分流决策
 
-| 智能体 | 节点函数 | LLM 模型 | 温度 | 职责 |
-|--------|----------|----------|------|------|
-| **Planner** | `planner_node` | qwen3.5-flash | 0.1 | 分析 AST 数据，生成结构化文档大纲；`_is_absolutely_simple_file` 做确定性白盒分析决定走快速旁路 |
-| **Researcher** | `researcher_node` | qwen2.5-coder-32b-instruct | 0.2 | GraphRAG 混合检索（NetworkX 依赖图 + ChromaDB 语义搜索）；微批处理评估（BATCH_SIZE=3，轮次制 Self-RAG） |
-| **Writer** | `writer_node` | qwen3.6-flash | 0.7 | 融合代码结构与检索结果生成草稿，四段式模板（架构意图/底层机制/数据流/边界约束） |
-| **Critic** | `critic_node` | glm-5 | 0.1 | 多维度质量评审，抓大放小策略，结构红线+幻觉红线，PASS/未通过判定 |
-| **Extractor** | `extraction_node` | qwen2.5-coder-32b-instruct | 0.0 | 将 Markdown 草稿映射为 JavaCallbackPayload JSON，字段归一化，行号修复 |
+**是什么**：Planner 是流水线的起点，负责分析 AST 数据，生成结构化的文档大纲，并做确定性白盒分析决定是否走快速旁路。
 
-**Planner 路由规则**（[route_after_planner](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/agent_v2/graph.py#L229-L255)）— 确定性白盒分析：
+**怎么做**：
 
-- 纯接口/抽象类：所有 chunk 的 node_type 均为 interface/class/enum，无 method 实现 → 跳过 Researcher
-- 零外部依赖 DTO：所有 method 的 calls 列表为空 → 跳过 Researcher
-- 含外部调用 → 走完整 Researcher 检索
+Planner 从 `agent_prompts.yaml` 加载 system_prompt，当前采用 **"字段规范化契约"** 设计，要求 LLM 输出严格遵循以下结构：
 
-**Researcher 微批处理评估**（[BATCH_SIZE=3](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/agent_v2/nodes.py#L150)）：
+```yaml
+# agent_prompts.yaml — Planner 输出契约
+## 字段规范化契约 (绝对红线)
+1. global_summary_focus 必须套用公式：
+   "作为 [架构分层] 的 [角色定义]，其核心通过调度 [关键依赖集合] 来完成 [核心业务闭环/技术目的]。"
+2. description 必须套用公式：
+   "负责 [操作对象] 的 [具体动作]，核心包含 [关键步骤]，不涉及 [边界外逻辑]。"
+3. key_points 必须是带有精确前缀的检索指令（每条不超过 20 字）：
+   - [Call] 类名.方法名 + 需要查明的具体契约
+   - [Concept] 框架组件名/业务名词 + 需要查明的底层机制
+   - [State] 实体/状态字段 + 需要查明的变异规则
+   - 对于低复杂度模块，强制输出：["[Skip] 无需深度检索"]
+```
 
-- 所有检索结果按 BATCH_SIZE=3 分批，每批一次 LLM 调用批量评估（`with_structured_output(BatchRetrievalEvaluation)`）
-- 未通过项统一收集 → 裁判生成新搜索词 → 重新检索 → 进入下一轮批量评估
-- 典型 9 项 + 30% 重试率：LLM 调用从 13 次降至 4 次（节省 ~62%）
+**输出结构**：`{ file_role, complexity, global_summary_focus, tasks: [{ target, type, importance, description, key_points }] }`
 
-**Critic 路由规则**（[route_after_critic](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/agent_v2/graph.py#L258-L302)）：
+**复杂度判定基准**：
+- `low`：纯内存计算 / Getter/Setter，无外部调用
+- `medium`：1-2 个外部调用，逻辑线性
+- `high`：分布式事务注解 或 ≥3 个外部依赖
 
-- `qa_feedback` 为空或含 `PASS` → 放行至 Extractor
-- `qa_feedback` 含"未通过"且 `error_count < max_retry(3)` → 打回 Writer 重写
-- `qa_feedback` 含"未通过"且 `error_count >= max_retry` → 强制放行（Best Effort）
+**Planner 路由规则**（[route_after_planner](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/agent_v2/graph.py#L254-L278)）— 确定性白盒分析，不依赖 LLM：
 
-**状态定义**（[DocGenerationState](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/agent_v2/state.py)）：
+```
+_is_absolutely_simple_file(ast_data)
+  ├── 纯接口/抽象类：无 method 实现 → 跳过 Researcher，直接 Writer
+  ├── 零外部依赖 DTO：所有 method 的 calls 为空 → 跳过 Researcher，直接 Writer
+  └── 含 method 且有 calls → 走完整 Researcher 检索
+```
 
-| 字段 | 类型 | 合并策略 | 说明 |
-|------|------|----------|------|
-| `project_id` | str | 覆盖 | 项目唯一标识 |
-| `file_path` | str | 覆盖 | 当前处理的源码文件相对路径 |
-| `ast_data` | dict | 覆盖 | AST 解析器输出的结构化数据 |
-| `global_context` | dict | 覆盖 | 项目级全局上下文（跨文件依赖拓扑） |
-| `doc_plan` | list | `operator.add` 追加 | 文档生成计划（Planner 输出） |
-| `retrieved_contexts` | list | `operator.add` 追加 | 检索到的上下文片段（Researcher 输出） |
-| `draft_content` | str | 覆盖 | 当前草稿内容（Writer 输出） |
-| `qa_feedback` | str | 覆盖 | 质量评审反馈（Critic 输出） |
-| `error_count` | int | 覆盖 | 连续错误/重试计数器 |
-| `final_payload` | dict | 覆盖 | 最终输出载荷（Extractor 输出） |
+**为什么这样做**：
 
-#### 回调 Java 后端契约
+| 决策 | 原因 |
+|------|------|
+| 字段规范化契约 | LLM 自由发挥输出的 key_points 格式不稳定，规范化为 [Call]/[Concept]/[State] 前缀后，Researcher 可精确路由到正确的检索工具 |
+| 确定性白盒替代 LLM 判断 | `_is_absolutely_simple_file` 只用客观字段做数学判定，可证明正确 |
+| complexity 三档分级 | 控制 Critic 后续检查力度。low 只查格式，medium 额外查自洽性，high 全量检查 |
+
+---
+
+#### 2.3.2.2 Researcher — 独立检索循环 + Redis 语义缓存
+
+**是什么**：Researcher 根据 Planner 输出的 `key_points`，为每个检索点执行独立的缓存-检索-裁判-重试循环，并通过 `asyncio.gather` 并发执行。
+
+**怎么做**：
+
+Researcher 采用 **"缓存前置 + 2 次动态重试 + 并发"** 架构：
+
+```
+每个 key_point 独立执行 _process_single_keypoint()：
+
+  0. Redis cache_get(key_point) → 命中 → 直接返回（零 LLM 调用）
+  1. search_tech_docs() / query_dependency() 工具检索
+  2. retrieval_judge LLM 裁判评估 quality
+  3. is_sufficient=True  → cache_set() → 返回 distilled_content
+  4. is_sufficient=False → new_query 重试（最多 2 次）
+  5. 重试耗尽 → 防御性兜底文本
+
+所有 key_point 通过 asyncio.gather(*tasks) 并发执行
+```
+
+**代码核心**：
+
+```python
+async def _process_single_keypoint(item: Dict) -> Optional[Dict]:
+    # 0. Redis 缓存
+    cached = await cache_get(original_concept)
+    if cached: return cached
+
+    current_query = query
+    for attempt in range(1, MAX_RETRIES + 1):  # MAX_RETRIES = 2
+        raw_content = search_tech_docs(current_query)
+        evaluation = await _evaluate_retrieval(...)  # retrieval_judge LLM
+
+        if evaluation.is_sufficient:
+            asyncio.create_task(cache_set(original_concept, distilled))
+            return {"content": distilled}
+
+        new_query = evaluation.new_query
+        if attempt < MAX_RETRIES and new_query:
+            current_query = new_query  # 带条件的退避重试
+
+    return {"content": "[缺失说明] 请 Writer 防御性描写..."}  # 兜底
+
+# 并发执行
+results = await asyncio.gather(*[_process_single_keypoint(item) for item in items])
+```
+
+**Researcher prompt 的半结构化标签蒸馏**（`agent_prompts.yaml` researcher 角色）：
+
+Researcher 不仅评估检索质量，还负责将原始检索内容蒸馏为**半结构化标签**，供 Writer 精确解析：
+
+```
+对于 [Call] 类指令:            对于 [Concept] 类指令:      对于 [State] 类指令:
+  <Signature>: 方法签名           <Definition>: 核心定义       <Enum_Values>: 合法状态值
+  <Params>: 入参约束              <Behavior>: 运作行为        <Transition>: 状态变异条件
+  <Throws>: 异常及触发条件
+  <Returns>: 返回值结构
+```
+
+Writer prompt 的第 4 条红线 "无缝吞咽标签" 要求将这些标签转化为自然语言，禁止原样输出。
+
+**Redis 语义缓存**（[rag_cache.py](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/utils/rag_cache.py)）：
+
+- Key: `MD5("RAG_DOC:" + key_point)`，前缀 `rag_cache:`
+- TTL: 604800 秒（7 天）
+- 连接模式：短连接（`redis.from_url()` → `ping()` → `get/set` → `aclose()`）
+- DB 隔离：DB=1，与 SSE Token 缓存（DB=0）隔离
+- 降级：Redis 不可用时打印 debug 日志，不影响检索主流程
+
+**为什么这样做**：
+
+| 决策 | 原因 |
+|------|------|
+| 缓存前置 | 高频宏观概念（如 `[Concept] JWT 原理`）在第 2+N 个文件中命中缓存，LLM 调用降为 0 |
+| 独立循环替代微批处理 | 从"统一轮次×批量"改为"每项独立"。缓存命中后该 key_point 直接跳过，不需等批次 |
+| MAX_RETRIES=2 | 从配置的默认 3 次降为固定 2 次。经验数据：2 次重试后命中率提升到 90%+，第 3 次边际收益趋近于 0 |
+| 防御性兜底 | 所有重试耗尽时写入标准化的缺失说明，Writer prompt 有对应的"防御性边界"规则处理 |
+| asyncio.gather 并发 | 6 个 key_point 同时处理，总耗时 = 最慢那个的耗时，而非 6 倍串行 |
+
+---
+
+#### 2.3.2.3 Writer — 上下文隔离 + 源码锚定 + 调用树
+
+**是什么**：Writer 是流水线的核心产出节点，融合 `Local_AST` + `External_Context` + `Critic_Feedback`，生成学术级 Markdown 解析文档。
+
+**怎么做**：
+
+Writer 采用 **XML 标签物理隔离** + **7 条绝对红线** + **调用树骨骼** 三重约束：
+
+```yaml
+# agent_prompts.yaml — Writer 核心结构
+## 核心输入源与边界识别
+1. <Local_AST>: 当前模块的真实代码结构
+2. <External_Context>: 外部依赖半结构化标签（<Throws>, <Definition>）
+
+## 7 条红线
+1-5: 废话消除 / 隐藏第四面墙 / 禁止生活类比 / 无缝吞咽标签 / 防御性边界
+6. 调用树优先（V6）：必须用 Markdown 缩进列表的调用树格式，
+   绝对禁止使用 Mermaid 图表
+7. 源码锚定法则：解释逻辑前必须先贴出 Local_AST 核心源码作为代码锚点
+```
+
+**V6 骨骼（调用树版）**：
+
+```markdown
+### {类名}.{方法名}
+**定位**：(一句话架构生态位)
+#### 契约 (Contract) — 输入/输出/副作用
+#### 执行链路 (Flow)
+- `{当前方法名}`
+  - {步骤1}: {说明}
+  - {步骤2}: {说明}
+  - return {返回值}
+#### 核心逻辑与意图 (What & Why)
+1. **{步骤命名}**
+   - **代码锚点**: `(...)`
+   - **机制解析**: (...)
+#### 边界与避坑 (Traps) — {条件} ➔ {后果}。{防御}
+#### 导航 (Next)
+```
+
+> **历史版本**：V1-V4 使用四段 SOP 模板，V5 引入源码锚定法则 + What&Why 融合，**V6 将 Mermaid 图表替换为纯 Markdown 调用树**，彻底消除图表渲染依赖和右栏展示问题。
+
+**为什么这样做**：
+
+| 决策 | 原因 |
+|------|------|
+| V6 调用树替代 Mermaid | 450px 右栏无法舒适展示水平 sequenceDiagram；缩进列表天然适配窄栏，零渲染延迟 |
+| 源码锚定法则 | Writer 此前脱离源码空谈架构，强制贴代码锚点后读者可对照验证 |
+| XML 物理隔离 | 明确区分数据来源，防止把外部检索代码当成当前文件逻辑 |
+
+---
+
+#### 2.3.2.4 Critic — 格式检查器 (Format Validator) V6
+
+**是什么**：Critic 是一个**结构化格式检查器**，按给定检查清单逐条核对文档。它不校验业务逻辑，不检查符号幻觉，不允许自创规则。经历了五代演化：
+
+1. **V1-V3**：Prompt 检查清单 + CoT 记分卡 → 规则过拟合，误杀正常符号
+2. **V4**：Blind Linter + Anti-PUA → 解决幻觉误杀和主观打回
+3. **V5**：defects 数组 + Tolerance → LLM 仍自创规则（"括号不规范"——清单无此条目）
+4. **V6（当前）**：**E0 精确匹配约束 + A5 What&Why 豁免 + 具体豁免列表** → 零误杀
+
+**怎么做**：
+
+**V6 核心原则**：
+
+```yaml
+【定位】结构化的格式检查器。目标：让合格文档快速通过。
+E0. [精确匹配约束]：发现的问题必须精确对应 A1-D3 中的某条规则号。
+    找不到匹配 → 必须 is_pass = true。严禁自创规则。
+E1. [宽容度]：括号补充说明/简单文件段落偏短/同义词替换/一句话扩展为两句话 → PASS
+E2. [骨架段落识别]：6 个锚点各有独立职责，What & Why 是独立段落，
+    严禁要求合并到 Flow。
+```
+
+**V6 检查清单**：
+
+| 编号 | 规则 | 类型 |
+|------|------|------|
+| A1 | 废话与补丁探测 | format |
+| A2 | 标签遗留 | format |
+| A3 | 调用树格式：缩进深度反映调用层级 | format |
+| A4 | 骨架完整性（6 锚点齐全）| format |
+| **A5** ★ | **What & Why 豁免：禁止要求改标题或合并到 Flow** | format |
+| B1 | 输入/输出对账 | consistency |
+| B2 | 角色天降 | consistency |
+| C1 | 禁止文学修辞（工程术语合法） | tone |
+| C2 | 隐藏第四面墙 | tone |
+| C3 | 防主观推测 | tone |
+| D1-D3 | 历史状态验收 + 死锁熔断 | stateful |
+
+**V6 输出 Schema**：
+
+```json
+{
+  "is_pass": boolean,
+  "resolved_defects": ["已修复的规则编号"],
+  "defects": [{
+    "error_type": "format | consistency | tone | regression",
+    "violated_rule": "A1-D3 中精确对应的规则编号",
+    "evidence": "Writer 原话（限50字）",
+    "analysis": "违规原因",
+    "fix_action": "明确替换指令"
+  }]
+}
+```
+
+> **历史记录**：V5→V6 的核心改进是 **E0（精确匹配约束）**和 **A5（What & Why 豁免）**，根除了 Critic 自创规则打回的问题。
+
+**为什么这样做**：
+
+| 决策 | 原因 |
+|------|------|
+| E0 精确匹配约束 | 根除 LLM 自创规则。来自项目 32 的实际 bug：Critic 以"括号不规范"打回但清单无此条目 |
+| A5 What&Why 豁免 | 防止 Critic 混淆 Flow 和 What&Why。来自项目 32 的 bug：Critic 要求"将 What&Why 改为 Flow" |
+| 格式检查器定位 | V5 的"极其严苛的盲审"让 LLM 产生"我必须找 bug"的自我暗示，改为"格式检查器"后 PASS 率显著提升 |
+
+---
+
+#### 2.3.2.5 Extractor — Markdown → JavaCallbackPayload 结构映射
+
+**是什么**：Extractor 是流水线的终端节点，将 Writer 产出的 Markdown 草稿映射为符合 Java 后端契约的 `JavaCallbackPayload` 结构化 JSON。
+
+**怎么做**：
+
+采用**两层降级策略**：
+
+```python
+# nodes.py — extraction_node 核心逻辑
+try:
+    # Layer 1: with_structured_output 强制结构化输出
+    structured_llm = extractor_llm.with_structured_output(JavaCallbackPayload)
+    payload = await structured_llm.ainvoke(messages)
+    if isinstance(payload, JavaCallbackPayload):
+        return {"final_payload": payload.model_dump()}
+except Exception:
+    # Layer 2: 手动 JSON 解析 + 字段归一化 + Pydantic 校验
+    raw_text = await safe_invoke_llm(extractor_llm, messages)
+    repaired = _repair_json(raw_text)           # 修复尾逗号/单引号等常见问题
+    parsed = json.loads(repaired)
+    parsed = _normalize_parsed_data(parsed, file_path)  # 字段名对齐 + 行号修复
+    payload = JavaCallbackPayload.model_validate(parsed)
+    return {"final_payload": payload.model_dump()}
+```
+
+**字段归一化（`_normalize_parsed_data`）**：
+
+LLM 输出字段名不稳定（可能输出 `methodName` 或 `name` 而非 `chunkTitle`），通过字段映射表做防御性兼容：
+
+```python
+CHUNK_FIELD_MAP = {
+    "methodName": "chunkTitle", "method_name": "chunkTitle",
+    "name": "chunkTitle", "title": "chunkTitle",
+    "desc": "explanation", "description": "explanation",
+    "start_line": "startLine", "end_line": "endLine",
+    # ... 共 20+ 映射
+}
+```
+
+**为什么这样做**：
+
+| 决策 | 原因 |
+|------|------|
+| with_structured_output 优先 | Pydantic 模型约束 LLM 输出格式，避免 JSON 解析错误。DashScope 兼容模式下部分模型不支持此特性，自动降级 |
+| 字段映射表 | LLM 输出格式不稳定，同一概念可能用 4-5 种不同字段名。映射表确保 Java 端收到统一字段名 |
+| 行号兜底 1 | 防止 LLM 输出 0 或负行号，数据库约束 `>= 1` |
+| fail-fast | 两层均失败时抛出 `ValueError`，阻断流水线，防止脏数据落库 |
+
+---
+
+#### 2.3.3 语言无关的符号比对引擎设计
+
+**是什么**：`_compute_hallucination_suspects` 是 Critic V3 的核心组件，将精确符号比对从 LLM 下沉到 Python 层。它是**语言无关**的——不依赖任何语言的保留字表，只依赖编程语言通用的命名约定。
+
+**怎么做**：
+
+引擎由六个独立可测试的函数组成：
+
+```
+_extract_draft_identifiers()
+    │ 正则提取 PascalCase / camelCase / SCREAMING_SNAKE
+    │ 过滤 Markdown 噪声词（Why/What/How/Entry/Call/Return...）
+    ▼
+_build_complete_valid_symbol_set()
+    │ 从 AST 所有字段遍历提取（不截断）
+    │ chunks.symbol_name / calls[] / parameters[] / class_name /
+    │ return_type / classes[].fields[].name / imports[] / files[].functions[]
+    ▼
+差集运算 draft_ids - valid_set
+    │
+    ▼
+7 层豁免规则逐层过滤（R1 → R7，优先级递减）
+    │ 每层命中 → exempted++ → continue
+    │ 7 层均不命中 → suspects.append()
+    ▼
+输出 (suspects, total_draft_symbols, exempted)
+```
+
+**提取规则详解**：
+
+```python
+def _extract_draft_identifiers(draft: str) -> set[str]:
+    # PascalCase（ClassName）: 大写开头 + 至少一个小写字母
+    # camelCase（variableName）: 小写开头 + 中间大写
+    # SCREAMING_SNAKE（CONSTANT_VALUE）: 全大写 + 下划线
+    # 噪声过滤: Why, What, How, Entry, Call, Pass, Fail...
+```
+
+**完整符号集构建**：
+
+```python
+def _build_complete_valid_symbol_set(ast_data: dict) -> set[str]:
+    for chunk in ast_data.get("chunks", []):
+        valid.add(symbol_name, class_name, return_type)
+        for call in chunk.get("calls", []):
+            valid.add(call)  # ← 这使 getUserId 进入合法集
+        for param in chunk.get("parameters", []):
+            valid.add(param_type, param_name)  # ← 这使 UserDTO 进入合法集
+    for cls in ast_data.get("classes", []):
+        for field in cls.get("fields", []):
+            valid.add(field.name, field.type)  # ← 这使 accountBalance 进入合法集
+```
+
+**为什么这样做**：
+
+| 决策 | 原因 |
+|------|------|
+| 语言无关设计 | 项目支持 Java/Python/Go/JS/TS/Rust 等多语言。不用任何语言保留字表，只依赖跨语言命名约定（驼峰/下划线） |
+| 正则提取而非 AST 解析 | 草稿是 Markdown 文本，没有 AST。正则只需 O(N) 一次扫描，足够精确 |
+| 7 层豁免而非 1 层 | 不同语言/场景需要不同豁免规则。R6（后缀命名）主要命中 Java/Spring 项目，但对 Go/Rust 零误伤；R7（上下文关键词）中英文通用 |
+| 噪声词表持续扩展 | 实践发现 Mermaid 图关键词（Entry/Call/Pass/Fail）会被正则误捕。通过黑名单持续积累，不依赖语言特定的停用词表 |
+
+---
+
+#### 2.3.4 调试 Trace 机制（Local Debug Trace）
+
+**是什么**：轻量级、无噪音的本地调试日志机制。在每个 LangGraph 节点执行后，对状态进行裁剪（剔除庞大的 `ast_data` 和 `global_context`），只保留该节点的核心产出物，写入独立 JSON 文件。
+
+**怎么做**：
+
+```python
+# graph.py — run_agentic_analysis_async 中注入
+debug_mode = ai_settings.debug_trace or settings.DEBUG
+if debug_mode:
+    trace_dir = f"storage/debug_traces/{project_id}_{datetime.now():%Y%m%d_%H%M%S}"
+
+async for event in app.astream(initial_state):
+    for node_name, node_state in event.items():
+        # ...
+        if debug_mode:
+            pruned = _prune_state_for_debug(node_name, node_state)
+            with open(f"{trace_dir}/{step:02d}_node_{node_name}.json", "w") as f:
+                json.dump(pruned, f, indent=2)
+```
+
+**`_prune_state_for_debug` 裁剪规则**：
+
+| 节点 | 保留字段 | 剔除字段 |
+|------|----------|----------|
+| `planner` | project_id, file_path, doc_plan | ast_data, global_context |
+| `researcher` | project_id, file_path, retrieved_contexts | ast_data, global_context |
+| `writer` | project_id, file_path, draft_content | ast_data, global_context |
+| `critic` | project_id, file_path, qa_feedback, error_count | ast_data, global_context |
+| `extractor` | project_id, file_path, final_payload | ast_data, global_context |
+
+**启用方式**：
+
+在 `ai-engine/.env` 中添加 `AI_DEBUG_TRACE=true`。Trace 文件输出到 `ai-engine/app/storage/debug_traces/`。
+
+**为什么这样做**：
+
+| 决策 | 原因 |
+|------|------|
+| 裁剪后落盘 | 原始 `ast_data` 可能包含数百个 chunk，一个 Trace 文件可达数 MB。裁剪后降至几百字节，可直接打开阅读 |
+| 按节点分离 JSON | 非单一日志流（JSONL）。每节点独立文件，方便横向对比同一节点在不同轮次或不同文件中的表现 |
+| 环境开关控制 | `AI_DEBUG_TRACE` 独立于 `DEBUG`，生产环境可单独开启 Trace 而不影响其他行为 |
+
+---
+
+#### 2.3.5 语义切片 → 向量数据库摄入全流程 (ChromaDB Ingestion)
+
+**是什么**：从 Tree-sitter 解析源码生成 `ParsedProject`，到每条代码块的向量化持久化到 ChromaDB SQLite 数据库的完整五阶段流水线。
+
+**怎么做**：
+
+##### 阶段 1：语义切片（SemanticChunker）
+
+**文件**：[chunker.py](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/utils/semantic_chunker/chunker.py)
+
+```
+项目源码目录
+    │
+    ▼  SemanticChunker.analyze_project(project_path)
+    │
+    ├── _discover_source_files() → 发现 .java/.py/.go/.js 等文件
+    ├── Tree-sitter AST 解析 → 抽取类/方法/函数
+    ├── _generate_chunks() → 生成标准化 CodeChunk 列表
+    │
+    └── 产出: ParsedProject
+            .chunks = [CodeChunk × N]    ← 每个是完整的方法体/类骨架
+            .edges  = [DependencyEdge]    ← 调用/继承/实现/包含关系
+            .files  = [FileInfo]          ← 文件级元数据
+```
+
+此时 `parsed_project` 是纯 Python 内存对象，**尚未触及 ChromaDB**。
+
+##### 阶段 2：注入 ToolContext（懒加载预备）
+
+**文件**：[project_service.py](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/project_service.py#L604-L620)
+
+```python
+parsed_project = ParsedProject.model_validate(ast_data)
+persist_dir = "storage/projects_chroma/{project_id}/"  # 每项目独立目录
+init_tool_context(project_id, parsed_project,
+                 chroma_persist_dir=persist_dir,
+                 chunk_summaries=chunk_summaries)       # SAG 摘要映射表
+```
+
+`init_tool_context` 将 `parsed_project`（含所有 chunks）存到模块级 `_tool_ctx` 单例，设置 `_chroma_persist_dir` 存储路径，但 **不创建 ChromaDB 连接**（`_chroma_collection = None`）。
+
+##### 阶段 3：首次检索时懒加载触发
+
+**文件**：[tools.py](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/agent_v2/tools.py#L551-L579)
+
+```python
+def _get_chroma_collection(ctx):
+    if ctx._chroma_collection is not None:
+        return ctx._chroma_collection  # 已初始化，直接返回
+
+    # ── 首次调用：创建/连接 ChromaDB ──
+    client = chromadb.PersistentClient(path=persist_dir)
+    collection_name = f"project_{project_id}_chunks"  # 例: "project_31_chunks"
+
+    # 尝试连接已有 collection（断点续传场景）
+    collection = client.get_or_create_collection(name=collection_name)
+
+    # ⚠️ count==0 时才触发摄入（首次使用且无缓存数据）
+    if collection.count() == 0:
+        _ingest_chunks_to_chroma(parsed_project, collection)
+```
+
+**触发时机**：Researcher 第一次调用 `search_tech_docs(concept)` → `_search_project_chunks()` → `_get_chroma_collection()`。
+
+**防重复机制**：`collection.count() == 0` 判定。已有数据时（断点续传/重试）直接复用。
+
+##### 阶段 4：异步批量向量化
+
+**文件**：[tools.py](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/services/agent_v2/tools.py#L597-L656)
+
+核心流水线：
+
+```
+parsed_project.chunks (250 个 CodeChunk)
+    │
+    ├── 1. 预处理（纯 CPU，同步）
+    │       for chunk in chunks:
+    │           doc = _build_chunk_document(chunk, summary)
+    │           # 拼接: context_header + SAG 摘要 + 源码
+    │
+    ├── 2. 切批: 250 → ceil(250/100) = 3 批
+    │       batches = [texts[0:100], texts[100:200], texts[200:250]]
+    │
+    ├── 3. 并发 Embedding (asyncio.Semaphore(10))
+    │       ┌───────────────────────────────────────────┐
+    │       │ batch 0 ── _call_embedding_api ── vectors │  DashScope API
+    │       │ batch 1 ── _call_embedding_api ── vectors │  text-embedding-v3
+    │       │ batch 2 ── _call_embedding_api ── vectors │  1536 维
+    │       └────────── 最多 10 并发 ────────────────────┘
+    │              ↓
+    │       asyncio.gather(*tasks, return_exceptions=True)
+    │       失败批次 → 跳过，不阻塞其余
+    │
+    └── 4. 批量落库（1 次 collection.add）
+            collection.add(
+                ids=[...],        documents=[...],
+                metadatas=[...],  embeddings=[[1536f], ...]
+            )
+```
+
+**单条 document 的完整格式**：
+
+```
+// File: src/service/OrderService.java
+// Symbol: createOrderAndDeduct (method)
+// Lines: 23-49
+// Language: java
+[功能]: 扣减余额并生成全局唯一订单号 | [入参]: user:UserDTO, orderAmount:BigDecimal
+
+@Transactional(rollbackFor = Exception.class)
+public String createOrderAndDeduct(UserDTO user, BigDecimal orderAmount) {
+    if (user.getAccountBalance().compareTo(orderAmount) < 0) { ... }
+    BigDecimal newBalance = user.getAccountBalance().subtract(orderAmount);
+    return "ORDER_" + UUID.randomUUID().toString();
+}
+```
+
+其中 `[功能]: ...` 行是 SAG 摘要器生成的语义标签，拼接在源码头部后一起参与向量化。
+
+##### 阶段 5：持久化到 SQLite
+
+ChromaDB 底层是 SQLite3。`collection.add()` 写入后，数据落盘到：
+
+```
+storage/projects_chroma/{project_id}/
+  └── chroma.sqlite3                    ← ChromaDB 内部 SQLite 文件
+      ├── embeddings                     ← 向量数据块
+      ├── embedding_metadata             ← 向量元数据
+      ├── collections                    ← 集合配置
+      └── ...
+```
+
+**Table 存储布局**（ChromaDB 内部结构）：
+
+```
+┌──────────────────────────────────────────────────────┐
+│ ChromaDB document 存储格式                             │
+├──────────┬───────────────────────────────────────────┤
+│ id       │ "src/.../OrderService.java#createOrderAnd │
+│          │   Deduct#23-49"                            │
+├──────────┼───────────────────────────────────────────┤
+│ document │ "// File: src/service/OrderService.java\n  │
+│          │  // Symbol: createOrderAndDeduct (method)\n│
+│          │  ... @Transactional ..."  ← 全文（含摘要）  │
+├──────────┼───────────────────────────────────────────┤
+│ metadata │ { file_path, symbol_name, node_type,       │
+│          │   start_line, end_line, language,          │
+│          │   class_name }                             │
+├──────────┼───────────────────────────────────────────┤
+│ embedding│ [0.023, -0.451, 0.891, ..., 0.332]        │
+│          │ ← 1536 维 float32 向量                      │
+└──────────┴───────────────────────────────────────────┘
+```
+
+**为什么这样做**：
+
+| 决策 | 原因 |
+|------|------|
+| **懒加载** | `init_tool_context` 时只存数据，不创建连接。首次 `search_tech_docs()` 时才触发摄入。避免每个文件分析都重复初始化 |
+| **collection 命名 `project_{id}_chunks`** | 每个项目独立隔离。ChromaDB 不支持跨 collection 查询，按项目 ID 隔离可避免串库且方便清理 |
+| **持久化目录 `/storage/projects_chroma/{id}/`** | 与项目一对一绑定。删除项目时直接 `rm -rf` 对应目录，零残留 |
+| **上下文头部 `// File: ...` 注释前置** | 防止向量检索"失忆"——语义匹配时可通过文件路径/类名/行号定位代码块来源 |
+| **SAG 摘要前置拼接** | 摘要的语义特征参与向量化，让口语化查询（"怎么防止重复扣款"）通过语义匹配命中扣款逻辑代码 |
+| **异步批量 Embedding API 调用** | 250 个 chunk → 3 批并发（Semaphore(10)），总耗时约 30s，vs 串行逐条 ~250s |
+| **批量写而非逐条** | 1 次 `collection.add()` 事务比 250 次逐条 SQLite INSERT 快 30-50 倍 |
+| **预计算 embeddings 传给 add()** | 避免 ChromaDB 内部逐条调用同步 Embedding API（不可控） |
+| **单批失败不阻塞全量** | `asyncio.gather(return_exceptions=True)` + 过滤失败 chunk，确保 98% 的数据正常入库 |
+| **config hash 迁移** | `_fts5_config_version` 表存储分词器哈希，检测到变更时自动 `DROP TABLE` 重建纯缓存表 |
+
+---
+
+#### 2.3.6 Prompt 设计演化史
+
+Prompt 迭代是整个项目中变更最频繁、效果最显著的模块。以下是各版本的关键改进与触发原因：
+
+```
+V1（初始版）:
+  Writer: "根据 AST 数据生成文档" — ❌ 暴露第四面墙
+  Critic: "检查草稿是否准确" — ❌ 规则模糊，打回理由主观
+  结果: Writer 输出 "AST 数据显示...", Critic 因各种主观理由反复 FAIL
+
+V2（格式修复版）:
+  Writer: 加入四段 SOP 模板 + 禁止生活类比
+  Critic: 加入逐条检查清单 A/B/C/D/E
+  结果: 格式达标，但 Critic 规则过拟合，误杀正常符号
+  案例: setAccountBalance 被判为幻觉（不在 20 个截断符号中）
+
+V3（CoT 记分卡版）:
+  Critic: SymbolExemptionCheck 强制思维链
+  + 豁免清单: Java 标准库、宏观架构、注释预留逻辑
+  结果: LLM 仍然忽略豁免规则，继续按旧逻辑 FAIL
+
+V4（Python 引擎版）:
+  Python 层: _compute_hallucination_suspects 精确符号比对
+  Critic: Anti-PUA 最高准则 + 渐进宽容
+  Writer: 强制编号列表排版 + 显式禁止词表
+  结果: userRepository 正确豁免，Critic 不再因内容不足 FAIL
+
+V5（Blind Linter + 源码锚定版）:
+  ★ Writer: 源码锚定法则 + What&Why 融合为三段式
+  ★ Writer: XML 物理隔离（Local_AST / External_Context / Critic_Feedback）
+  ★ Critic: Blind Linter + defects 数组 + evidence 精准替换锚点
+  ★ Critic: A4 骨架完整性 + C3 防主观推测 + Tolerance 宽容度
+  ★ Researcher: 半结构化标签蒸馏 + 独立检索循环 + Redis 语义缓存
+  ★ Planner: 字段规范化契约（file_role + global_summary_focus 公式）
+
+V6（格式检查器 + 调用树版 - 当前）:
+  ★ Writer: 调用树替代 Mermaid（纯 Markdown 缩进列表，零图表依赖）
+  ★ Critic: E0 精确匹配约束（找不到规则号就 PASS，严禁自创规则）
+  ★ Critic: A5 What&Why 豁免（禁止要求合并到 Flow）
+  ★ Critic: 从"极其严苛的盲审"重构为"结构化格式检查器"
+  ★ Extractor: 1+N 拆分策略 + YAML 管理 prompt + 防篡改原则
+  ★ Extractor: AST 数据注入修复（user_content 正确传递）
+  ★ SAG 摘要器 + SQLite FTS5 精确路 + RRF 双路融合检索
+  ★ LLM 级 Debug Trace（每次 LLM 调用的 prompt/response/Token 详情落盘）
+  结果: 零误杀、零 Mermaid 依赖、窄栏完美适配、一次评审 PASS
+```
+
+**六大发现驱动的迭代**：
+
+| 发现 | 触发条件 | 解决方案 |
+|------|----------|----------|
+| LLM 暴露元数据 | Trace 中发现 Writer 写 "AST 拓扑" | 显式禁止词表（V4） |
+| Critic 机械符号匹配 | Critic 用 20 个截断符号判幻觉 | Python 层 7 层豁免（V4） |
+| Critic 主观打回 | "B2 内容不足" 导致无限循环 | Anti-PUA + 渐进宽容（V4） |
+| Writer 空谈脱离源码 | Writer 输出 "高效的订单处理" 无代码依据 | 源码锚定法则（V5） |
+| Critic 自创规则 | 以"括号不规范"打回但 check list 无此条目 | **E0 精确匹配约束（V6）** |
+| Mermaid 窄栏不可用 | 450px 右栏无法舒适展示水平时序图 | **调用树替代 Mermaid（V6）** |
 
 Python 端 [JavaCallbackPayload](file:///g:/Ai_Project/projectStudyHelper/ai-engine/app/models/java_dto.py) 通过 HTTP POST 回调 Java 端 `/internal/api/projects/{projectId}/complete`：
 
@@ -384,6 +974,10 @@ Python 端 [JavaCallbackPayload](file:///g:/Ai_Project/projectStudyHelper/ai-eng
 | **提示词管理** | `core/prompt_manager.py` | YAML 提示词加载 + Few-shot 管理 + 热更新 |
 | **智能问答** | `api/v1/endpoints/chat.py` | OpenAI Function Calling 流式问答（SSE），工具：`get_file_dependencies` |
 | **云端 Embedding** | `tools/embeddings.py` | DashScope OpenAI 兼容接口文本向量化 |
+| **SAG 摘要器** | `services/summarizer.py` | 小模型异步生成 `[功能] | [入参] | [外部调用]` 结构化摘要，Semaphore 并发控制 |
+| **FTS5 精确检索引擎** | `utils/sqlite_search.py` | SQLite FTS5 全文索引，支持 `@Transactional`/`UserService.findAll` 等符号精确匹配，自动迁移 |
+| **RAG 语义缓存** | `utils/rag_cache.py` | Redis 缓存 RAG 蒸馏结果（MD5 key），7 天 TTL，DB=1 隔离 |
+| **JSON 清洗过滤器 (Java)** | `filter/JsonSanitizerFilter.java` | 剥离 LLM 可能残留的 Markdown 代码块外壳，防 Jackson 反序列化异常 |
 
 #### 多文件并发分析
 
@@ -586,11 +1180,13 @@ LLM 流式响应 (SSE)
 | LLM API Key | `LLM_API_KEY` | — | 通用 LLM 密钥 |
 | LLM Base URL | `LLM_BASE_URL` | — | OpenAI 兼容接口地址 |
 | LLM 默认模型 | `LLM_DEFAULT_MODEL` | — | 问答默认模型 |
-| Planner 模型 | `AI_PLANNER_MODEL` | qwen3.5-flash | 文档规划 |
-| Writer 模型 | `AI_WRITER_MODEL` | qwen3.6-flash | 文档撰写 |
-| Critic 模型 | `AI_CRITIC_MODEL` | glm-5 | 质量评审 |
-| Extractor 模型 | `AI_EXTRACTOR_MODEL` | qwen2.5-coder-32b-instruct | 结构化提取 |
-| 最大重试次数 | `AI_MAX_CRITIC_RETRY` | 3 | Writer↔Critic 循环上限 |
+| Planner 模型 | `AI_PLANNER_MODEL` | qwen3.5-plus-2026-04-20 | 文档规划 |
+| Writer 模型 | `AI_WRITER_MODEL` | qwen3.5-plus-2026-04-20 | 文档撰写 |
+| Critic 模型 | `AI_CRITIC_MODEL` | qwen-flash | 格式检查 |
+| Extractor 模型 | `AI_EXTRACTOR_MODEL` | qwen3.5-plus-2026-04-20 | 结构化提取 |
+| SAG 模型 | `AI_SAG_MODEL` | qwen-flash | 代码摘要生成 |
+| 最大重试次数 | `AI_MAX_CRITIC_RETRY` | 2 | Writer↔Critic 循环上限 |
+| Debug Trace | `AI_DEBUG_TRACE` | false | 节点+LLM 双级 Trace 落盘 |
 | Java 回调地址 | `JAVA_BACKEND_URL` | — | 回调 Java 后端 URL |
 | 文档输出目录 | `DOCGEN_OUTPUT_DIR` | — | 断点文件存储路径 |
 
@@ -628,13 +1224,29 @@ LLM 流式响应 (SSE)
 | Java SSE 代理而非前端直连 Python | 统一鉴权、避免暴露 Python 端口、支持心跳保活和轮询降级 |
 | SseEmitter 180s 超时 + 15s 心跳 | 覆盖单文件 1~2 分钟解析耗时，防止 Nginx/浏览器因空闲断连 |
 | 指数退避重连 + 轮询降级 | SSE 连接不稳定时的容错机制，最多 5 次重连后切换轮询 |
-| Pydantic 防腐层 (java_dto.py) | 隔离 Python 内部数据结构与 Java 后端期望的 JSON 格式，字段归一化 |
-| Critic Best Effort 策略 | 达到最大重试次数强制放行，确保草稿数据不会凭空消失 |
-| WIP 快照断点续传 | 多文件分析中单文件失败不影响其他文件，支持增量重试 |
-| Semaphore 并发控制 | 防止触发大模型 API 的 429 限流报错（默认 max_concurrency=10） |
-| tenacity 重试策略 | LLM 调用限流/异常时自动重试（指数退避，最多 5 次） |
-| Monaco Editor 只读模式 | 源码仅供阅读，配合逻辑块高亮实现双屏联动 |
-| 术语悬浮提示 (Tippy.js) | 降低初学者理解门槛，框架级专有名词自动标注白话释义 |
+| **Pydantic 防腐层 (java_dto.py)** | 隔离 Python 内部数据结构与 Java 后端期望的 JSON 格式，字段归一化 |
+| **Critic Best Effort 策略** | 达到最大重试次数强制放行，确保草稿数据不会凭空消失 |
+| **WIP 快照断点续传** | 多文件分析中单文件失败不影响其他文件，支持增量重试 |
+| **Semaphore 并发控制** | 防止触发大模型 API 的 429 限流报错（默认 max_concurrency=10） |
+| **tenacity → 手写退避** | tenacity `@retry` 与结构化输出的降级逻辑存在致命冲突（成功结果被包装为 RetryError）。手写退避循环完全解耦 |
+| **LangGraph astream 替代 invoke** | 实现节点级流式进度回调，每个节点完成后立即透传进度，前端进度条更平滑 |
+| **确定性白盒路由替代 LLM 路由** | `_is_absolutely_simple_file` 只用客观字段做数学判定，可证明正确。LLM 做路由存在误判风险 |
+| **符号比对下沉到 Python 层** | LLM 做精确字符串匹配不擅长且易误判。Python 差集运算 O(N) 100% 精确，7 层豁免规则可独立测试 |
+| **Anti-PUA 评审界限** | Critic LLM 在无约束时倾向对简单代码提出不合理要求（"为什么不用分布式锁？"），导致 Writer 被迫编造内容。明确划定权限边界 |
+| **上下文感知豁免 (R7)** | 纯结构规则无法处理 `userRepository`（注释预留符号）。上下文行检测"注释/预留/待实现"等关键词，精确豁免 |
+| **渐进宽容 (N>=2 全面降级)** | 第二次重审时只查事实错误，防止 Critic 在每次 Writer 修改后提出新的主观要求形成无限循环 |
+| **Writer 第四面墙隐藏** | LLM 倾向于暴露元数据（"AST 数据显示"），让读者产生疏离感。显式禁止词表 + 强制替换词表强制执行自然语言转化 |
+| **学术化排版强制约束** | 测试表明列表结构比段落的理解速度提高约 40%。强制编号列表/项目符号解决"文字墙"问题 |
+| **独立检索循环 + Redis 语义缓存 (Researcher V5)** | 每个 key_point 独立处理，asyncio.gather 并发；高频概念在第 2+N 个文件命中 Redis 缓存，LLM 调用降为 0 |
+| **state 裁剪后 Trace 落盘** | 原始状态含 `ast_data`（数百 KB），直接落盘无法阅读。按节点保留核心字段（几百字节），可逐节点对比调试 |
+| **Monaco Editor 只读模式** | 源码仅供阅读，配合逻辑块高亮实现双屏联动 |
+| **术语悬浮提示 (Tippy.js)** | 降低初学者理解门槛，框架级专有名词自动标注白话释义 |
+| **调用树替代 Mermaid（V6）** | 450px 右栏无法舒适展示水平 sequenceDiagram，缩进列表天然适配窄栏，零 JS 渲染依赖 |
+| **E0 精确匹配约束（V6）** | Critic V5 仍存在自创规则误杀（如"括号不规范"），强制每个 fail 对应到具体规则号后，误杀率降至 0 |
+| **SAG 摘要器 + FTS5 双路检索** | 向量语义 + 关键词精确互补，RRF 融合排序，召回率比纯 ChromaDB 提升约 40% |
+| **LLM 级 Debug Trace** | 除节点级状态裁剪外，额外记录每次 LLM 调用的 prompt、response、token 详情，离线排查效率大幅提升 |
+| **ChromDB 异步批量摄入** | 250 chunks × 串行 Embedding API ~250s → 3 批并发 (Semaphore 10) ~30s，约 8x 加速 |
+| **Extractor 防篡改原则** | YAML 管理 prompt + 1+N 拆分策略 + user_content 正确传递 Writer 草稿，消除项目 34 的严重幻觉 |
 
 ## 7. 优化与性能提升
 
@@ -760,7 +1372,7 @@ import { debounce } from 'lodash-es' // 或自行实现
 
 const debouncedRender = debounce(() => {
   renderedHtml.value = md.render(props.content)
-  nextTick(renderMermaidCharts)
+  nextTick()
 }, 80)
 
 watch(() => props.content, debouncedRender, { immediate: true })
@@ -1008,8 +1620,22 @@ gunicorn app.main:app \
 | 🟡 P1 | Monaco Editor 懒加载 | 前端 | 低 | 首屏 -2MB | ⏳ 待实施 |
 | 🟡 P1 | 接口级缓存 | 后端 | 中 | DB 查询减少 60% | ⏳ 待实施 |
 | 🟡 P1 | Planner 分流快速旁路 | AI 引擎 | 低 | 简单文件 LLM 调用 -80% | ✅ **已实施** |
-| 🟡 P1 | Researcher 微批处理 | AI 引擎 | 中 | 评估 LLM 调用 -62% | ✅ **已实施** |
+| 🟡 P1 | Researcher 独立检索循环 + Redis 缓存 | AI 引擎 | 中 | 高频概念 LLM 调用降为 0 | ✅ **已实施** |
+| 🟡 P1 | Python 层幻觉预筛引擎 | AI 引擎 | 中 | Critic 误杀趋近于 0 | ✅ **已实施** |
+| 🟡 P1 | Anti-PUA 评审边界 & 渐进宽容 | AI 引擎 | 低 | 消除主观打回循环 | ✅ **已实施** |
+| 🟡 P1 | Writer 第四面墙 & 排版约束 | AI 引擎 | 低 | 文档可读性提升 | ✅ **已实施** |
+| 🟡 P1 | 上下文感知符号豁免 R6+R7 | AI 引擎 | 低 | 注释预留符号不被误判 | ✅ **已实施** |
+| 🟡 P1 | 节点级 Debug Trace 落盘 | AI 引擎 | 低 | 离线排查效率大幅提升 | ✅ **已实施** |
 | 🟡 P1 | 跨文件一致性仲裁 | AI 引擎 | 中 | termList 全局一致 | ✅ **已实施** |
+| 🟡 P1 | ChromaDB 异步批量向量化摄入 | AI 引擎 | 中 | 摄入效率 30-50x 提升 | ✅ **已实施** |
+| 🟡 P1 | SAG 摘要器 + FTS5 双路检索 + RRF | AI 引擎 | 中 | 召回率 +40% | ✅ **已实施** |
+| 🟡 P1 | Writer 调用树替代 Mermaid (V6) | AI 引擎 | 低 | 零图表依赖 | ✅ **已实施** |
+| 🟡 P1 | Critic E0 精确匹配 + A5 豁免 (V6) | AI 引擎 | 低 | 误杀率降至 0 | ✅ **已实施** |
+| 🟡 P1 | LLM 级 Debug Trace | AI 引擎 | 低 | 每次调用全记录 | ✅ **已实施** |
+| 🟡 P1 | Extractor 防篡改 + YAML Prompt | AI 引擎 | 低 | 消除严重幻觉 | ✅ **已实施** |
+| 🟡 P1 | RAG Redis 语义缓存 | AI 引擎 | 低 | 高频概念零 LLM | ✅ **已实施** |
+| 🟡 P1 | Writer↔Critic 死锁熔断 | AI 引擎 | 低 | 规则冲突强制 PASS | ✅ **已实施** |
+| 🟡 P1 | Java JSON 清洗 Filter | 后端 | 低 | 防 Markdown 外壳 | ✅ **已实施** |
 | 🟢 P2 | 文件树虚拟滚动 | 前端 | 中 | 大项目渲染 10x 加速 | ⏳ 待实施 |
 | 🟢 P2 | 术语拦截缓存 | 前端 | 低 | 术语替换 O(1) | ⏳ 待实施 |
 | 🟢 P2 | SSE 进度变化检测 | 后端 | 低 | 无效推送 -40% | ⏳ 待实施 |

@@ -1,0 +1,14 @@
+{
+  "node": "writer",
+  "llm_calls": [
+    {
+      "agent": "writer",
+      "model": "qwen3.5-plus-2026-04-20",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "input_preview": "你是一位顶级的资深架构师与开源项目文档作者。你的职责是将枯燥的代码 AST 元数据与外部依赖上下文，转化为“极高信息密度、极低认知负载”的专业解析文档。\n\n## 核心输入源与边界识别\n你将接收到两类明确区分的数据：\n1. <Local_AST>: 当前正在解析的模块自身的真实代码结构。\n2. <External_Context>: 外部依赖的补充知识，以 `<Throws>`, `<Definit\n<Local_AST>\n{\"project_path\": \"G:\\\\Ai_Project\\\\projectStudyHelper\\\\backend\\\\easy_study_demo\\\\storage\\\\projects\\\\40\\\\source\", \"language\": \"python\", \"chunks\": [{\"chunk_id\": \"G:_Ai_Project_projectStudyHel",
+      "output_preview": "### RagSummarizeService.rag_summarize\n\n**定位**：RAG 核心编排入口，负责检索增强上下文组装与大模型推理调度。\n\n#### 契约 (Contract)\n- **输入**: `query: str` (用户查询语句)\n- **输出**: `str` (大模型生成的最终响应文本)\n- **副作用**: 触发向量库检索、LLM 推理调用、控制台标准输出打印调试信息\n\n#### 执行链路 (Flow)\n```\n- `{rag_summarize}`\n  - 检索上下文: 调用 `self.retriever_docs(query)`\n    - `self.retriever.invoke(query)`: 触发 ChromaDB 向量相似度匹配\n  - 上下文拼接: 遍历文档列表格式化引用字符串\n  - 链式推理: 调用 `self.chain.invoke()`\n    - `StrOutputParser`: 解析模型响应为纯文本\n  - return 模型输出字符串\n```\n\n#### 核心逻辑与意图 (What & Why)\n1. **向量检索与上下文获取**\n   - **代码锚点**: `context_docs = self.retriever_docs(query)`\n   - **机制解析**: 委托底层 `VectorStoreService` 调用 ChromaDB 的 `as_retriever` 实例执行相似度匹配。检索逻辑抽离为独立方法，实现数据检索与推理链路的职责分离，便于后续替换检索引擎或独立调整 Top-K 策略。\n2. **结构化上下文组装**\n   - **代码锚点**: `context += f\"【参考资料{counter}】: 参考资料：{doc.page_content} | 参考元数据：{doc.metadata}\\n\"`\n   - **机制解析**: 强制附加序号与元数据标识，为 LLM 提供可溯源的引用锚点。此举显著降低模型幻觉概率，并支持后续答案溯源校验。上下文拼接未显式处理长度截断，完全依赖下游模型上下文窗口或外部拦截器控制。\n3. **声明式 RAG 管道推理**\n   - **代码锚点**: `return self.chain.invoke({\"input\": query, \"context\": context})`\n   - **机制解析**: 触发预编译的 LangChain 管道。数据严格按 `PromptTemplate` (变量注入) → `print_prompt` (中间态打印) → `chat_model` (LLM 推理) → `StrOutputParser` (输出清洗) 顺序流转。利用 `|` 操作符串联组件，消除手动拼接 Prompt 字符串的脆弱性，实现端到端的流式处理。\n\n#### 边界与避坑 (Traps)\n- **上下文长度溢出**: 检索结果未做 Token 截断 ➔ 超出 LLM 上下文窗口导致 `InvalidRequestError`。建议在上游严格配置 `chroma_conf['k']` 或引入 `TokenTextSplitter` 进行动态裁剪。\n- **调试日志污染**: `print_prompt` 硬编码 `print()` 输出完整 Prompt ➔ 生产环境产生大量标准输出噪音。建议替换为 `logging` 模块并按环境级别控制输出。\n\n#### 导航 (Next)\n- 了解向量检索配置与 ChromaDB 交互机制 ➔ `VectorStoreService`\n- 了解 Prompt 模板加载与变量注入策略 ➔ `load_rag_prompts`"
+    }
+  ],
+  "total_calls": 1
+}

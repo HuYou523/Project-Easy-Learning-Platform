@@ -176,6 +176,23 @@ class AIConfig(BaseSettings):
         description="Self-RAG 检索重试上限，裁判判定资料不足时最多重新检索的次数",
     )
 
+    # ── SAG 摘要生成器配置（轻量模型，用于代码块结构化摘要） ──
+    sag_model: str = Field(
+        default="qwen-flash",
+        description="SAG 摘要生成模型，轻量快速模型，仅用于生成单行结构化代码摘要",
+    )
+    temperature_sag: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=2.0,
+        description="SAG 温度，必须为 0 以保证摘要的确定性输出",
+    )
+    sag_max_tokens: int = Field(
+        default=256,
+        ge=64,
+        description="SAG 单次调用的最大 token 数，单行结构化摘要无需太大",
+    )
+
     # ── Writer Agent 配置 ──
     writer_model: str = Field(
         default="qwen-plus",

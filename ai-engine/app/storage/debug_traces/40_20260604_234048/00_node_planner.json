@@ -1,0 +1,33 @@
+{
+  "doc_plan": [
+    {
+      "target": "rag_summarize",
+      "type": "method",
+      "importance": "high",
+      "description": "负责 RAG 摘要请求的透传处理，核心包含调用底层 rag 服务，不涉及本地数据加工。",
+      "key_points": [
+        "[Call] rag.rag_summarize 契约"
+      ]
+    },
+    {
+      "target": "external_data_handler",
+      "type": "aggregated_group",
+      "importance": "high",
+      "description": "负责外部 CSV 数据的解析与缓存检索，核心包含文件存在性校验、行级解析与字典构建，不涉及数据库持久化。",
+      "key_points": [
+        "[State] external_data 结构变异",
+        "[Call] 文件解析与异常处理",
+        "[Concept] KeyError 降级策略"
+      ]
+    },
+    {
+      "target": "mock_utilities",
+      "type": "aggregated_group",
+      "importance": "low",
+      "description": "负责提供静态或随机模拟数据，核心包含硬编码返回与 random 模块调用，不涉及真实外部 API 交互。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

@@ -670,6 +670,10 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
                 log.info("【回调-任务】✅ 已更新 ai_parse_task 状态为 SUCCESS, projectId={}", projectId);
             }
 
+            // —— 声明文件映射变量（统一构建，后续复用） ——
+            java.util.Map<String, Long> filePathToId = null;
+            java.util.Map<String, Long> fileNameToId = null;
+
             // 保存源码文件列表到 project_file 表
             if (dto.getFileList() != null && !dto.getFileList().isEmpty()) {
                 log.info("【回调-文件列表】收到 {} 个源码文件信息", dto.getFileList().size());
@@ -695,18 +699,25 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
                 projectFileService.saveBatch(projectFiles, 500);
                 log.info("【回调-文件列表】✅ 已批量保存 {} 个源码文件到 project_file 表", projectFiles.size());
 
-                java.util.Map<String, Long> verifyMap = buildFilePathToIdMap(projectId);
-                log.info("【回调-文件列表】🔍 验证: project_file 表实际记录数={}, keys={}", verifyMap.size(), verifyMap.keySet());
+                // —— 统一构建文件映射（chunk/summary/faq 复用，避免重复查库） ——
+                filePathToId = buildFilePathToIdMap(projectId);
+                fileNameToId = buildFileNameToIdMap(projectId);
+                log.info("【回调-文件列表】🔍 filePathToId 映射: {}", filePathToId);
             } else {
                 log.warn("【回调-文件列表】⚠️ 未收到文件列表信息，project_file 表将为空");
+            }
+
+            // —— 当 fileList 为空时（异常情况），后续块仍尝试从库中获取 ——
+            if (filePathToId == null) {
+                filePathToId = buildFilePathToIdMap(projectId);
+                fileNameToId = buildFileNameToIdMap(projectId);
             }
 
             // 保存代码逻辑块列表到 file_chunk 表
             if (dto.getChunkList() != null && !dto.getChunkList().isEmpty()) {
                 log.info("【回调-代码块列表】收到 {} 个代码逻辑块信息", dto.getChunkList().size());
 
-                java.util.Map<String, Long> filePathToId = buildFilePathToIdMap(projectId);
-                java.util.Map<String, Long> fileNameToId = buildFileNameToIdMap(projectId);
+                // 复用已构建的文件映射
                 log.info("【回调-代码块列表】filePathToId 映射: {}", filePathToId);
                 if (!dto.getChunkList().isEmpty()) {
                     log.info("【回调-代码块列表】chunkList filePath 样本: {}", dto.getChunkList().get(0).getFilePath());
@@ -757,8 +768,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
             if (dto.getSummaryList() != null && !dto.getSummaryList().isEmpty()) {
                 log.info("【回调-文件概要】收到 {} 个文件概要信息", dto.getSummaryList().size());
 
-                java.util.Map<String, Long> filePathToId = buildFilePathToIdMap(projectId);
-                java.util.Map<String, Long> fileNameToId = buildFileNameToIdMap(projectId);
+                // 复用已构建的文件映射
 
                 // 清理旧数据
                 java.util.Collection<Long> allFileIds = filePathToId.values();
@@ -799,8 +809,7 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
             if (dto.getFaqList() != null && !dto.getFaqList().isEmpty()) {
                 log.info("【回调-文件FAQ】收到 {} 条 FAQ 信息", dto.getFaqList().size());
 
-                java.util.Map<String, Long> filePathToId = buildFilePathToIdMap(projectId);
-                java.util.Map<String, Long> fileNameToId = buildFileNameToIdMap(projectId);
+                // 复用已构建的文件映射
 
                 // 清理旧数据
                 java.util.Collection<Long> allFileIds = filePathToId.values();
@@ -840,9 +849,17 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
             if (dto.getTermList() != null && !dto.getTermList().isEmpty()) {
                 log.info("【回调-术语字典】收到 {} 条术语信息", dto.getTermList().size());
 
-                // 预加载所有现有术语到内存映射中
-                List<TermDictionary> allExistingTerms = termDictionaryMapper.selectList(null);
-                java.util.Map<String, TermDictionary> existingTermMap = allExistingTerms.stream()
+                // 按需查库：只查询 DTO 中实际出现的术语，避免全表扫描
+                java.util.Set<String> keywords = dto.getTermList().stream()
+                        .map(CompleteRequestDTO.TermInfo::getTermKeyword)
+                        .filter(k -> k != null && !k.isBlank())
+                        .collect(Collectors.toSet());
+                List<TermDictionary> existingTerms = keywords.isEmpty()
+                        ? java.util.Collections.emptyList()
+                        : termDictionaryMapper.selectList(
+                                new LambdaQueryWrapper<TermDictionary>()
+                                        .in(TermDictionary::getTermKeyword, keywords));
+                java.util.Map<String, TermDictionary> existingTermMap = existingTerms.stream()
                         .collect(Collectors.toMap(TermDictionary::getTermKeyword, t -> t, (a, b) -> a));
 
                 List<TermDictionary> batchInserts = new java.util.ArrayList<>();
@@ -853,14 +870,31 @@ public class ProjectServiceImpl extends ServiceImpl<ProjectMapper, Project> impl
                         continue;
                     }
 
+                    // ── 一致性仲裁日志（仅在 action 字段存在时打印） ──
+                    if (termInfo.getAction() != null) {
+                        log.info("【一致仲裁】术语='{}' 动作={} 别名映射={}",
+                                termInfo.getTermKeyword(),
+                                termInfo.getAction(),
+                                termInfo.getDisambiguatedAliases() != null
+                                        ? termInfo.getDisambiguatedAliases() : "无");
+                    }
+
                     TermDictionary existing = existingTermMap.get(termInfo.getTermKeyword());
                     if (existing != null) {
                         existing.setDefinition(termInfo.getDefinition());
+                        if (termInfo.getAction() != null) {
+                            existing.setAction(termInfo.getAction());
+                        }
+                        if (termInfo.getDisambiguatedAliases() != null) {
+                            existing.setDisambiguatedAliases(termInfo.getDisambiguatedAliases());
+                        }
                         batchUpdates.add(existing);
                     } else {
                         TermDictionary term = new TermDictionary();
                         term.setTermKeyword(termInfo.getTermKeyword());
                         term.setDefinition(termInfo.getDefinition());
+                        term.setAction(termInfo.getAction());
+                        term.setDisambiguatedAliases(termInfo.getDisambiguatedAliases());
                         term.setCreatedAt(LocalDateTime.now());
                         batchInserts.add(term);
                         existingTermMap.put(termInfo.getTermKeyword(), term);

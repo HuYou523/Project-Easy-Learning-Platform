@@ -1,0 +1,15 @@
+{
+  "doc_plan": [
+    {
+      "target": "generator",
+      "type": "method",
+      "importance": "high",
+      "description": "负责 LangChain 模型实例的工厂化创建，核心包含读取配置参数与调用对应类构造器，不涉及模型推理执行与上下文管理。",
+      "key_points": [
+        "[Call] ChatTongyi 构造参数",
+        "[Call] DashScopeEmbeddings 参数",
+        "[State] rag_conf 映射规则"
+      ]
+    }
+  ]
+}

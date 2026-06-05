@@ -157,3 +157,31 @@ CREATE TABLE IF NOT EXISTS `user_progress` (
   KEY `idx_file_id` (`file_id`),
   CONSTRAINT `fk_user_progress_file` FOREIGN KEY (`file_id`) REFERENCES `project_file` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='用户学习足迹表 - 沉淀用户的阅读进度，实现游戏化打卡反馈';
+
+-- ============================================================
+-- 数据库迁移脚本（用于升级已有数据库）
+-- 以下脚本在已有表结构上执行增量变更，与上方 CREATE TABLE 互不冲突。
+-- 如果是全新安装，上方 CREATE TABLE 已包含完整结构，无需执行以下脚本。
+-- ============================================================
+
+-- ============================================================
+-- 迁移 1: 同步 Consistency Checker 数据契约
+-- 新增 action / disambiguated_aliases 字段，放宽 definition 约束
+-- ============================================================
+ALTER TABLE `term_dictionary`
+  MODIFY COLUMN `definition` VARCHAR(1000) DEFAULT NULL COMMENT '权威定义（KEEP_SEPARATE时可为空，最长150字左右）',
+  ADD COLUMN `action` VARCHAR(20) DEFAULT NULL COMMENT '仲裁动作：MERGE / KEEP_SEPARATE / CONFLICT' AFTER `term_keyword`,
+  ADD COLUMN `disambiguated_aliases` JSON DEFAULT NULL COMMENT '消除歧义后的文件级别名映射' AFTER `definition`;
+
+-- ============================================================
+-- 迁移 2: P0 级索引优化
+-- project_file 建立联合唯一索引，project 强化哈希防重
+-- ============================================================
+ALTER TABLE `project_file`
+  DROP INDEX `idx_project_id`,
+  DROP INDEX `idx_file_path`,
+  ADD UNIQUE INDEX `uk_project_filepath` (`project_id`, `file_path`(255)) COMMENT '确保同项目下文件路径唯一并加速查询';
+
+ALTER TABLE `project`
+  DROP INDEX `idx_file_hash`,
+  ADD UNIQUE INDEX `uk_file_hash` (`file_hash`) COMMENT 'O(1)秒级查重';

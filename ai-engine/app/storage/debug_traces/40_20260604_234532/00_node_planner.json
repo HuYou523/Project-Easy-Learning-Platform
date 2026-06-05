@@ -1,0 +1,13 @@
+{
+  "doc_plan": [
+    {
+      "target": "capture",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责生成器文本块的流式处理，核心包含遍历分块、追加缓存、模拟延迟与逐字产出，不涉及业务逻辑处理或网络请求。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

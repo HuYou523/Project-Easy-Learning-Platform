@@ -1,0 +1,40 @@
+{
+  "doc_plan": [
+    {
+      "target": "get_file_md5_hex",
+      "type": "method",
+      "importance": "medium",
+      "description": "负责本地文件的 MD5 指纹计算，核心包含分片读取与哈希累积，不涉及网络传输或数据库存储。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "listdir_with_allowed_type",
+      "type": "method",
+      "importance": "low",
+      "description": "负责指定目录的文件过滤，核心包含后缀匹配与路径拼接，不涉及文件内容解析。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "pdf_loader",
+      "type": "method",
+      "importance": "low",
+      "description": "负责 PDF 文档的解析加载，核心包含调用 LangChain 加载器，不涉及文档内容清洗。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    },
+    {
+      "target": "txt_loader",
+      "type": "method",
+      "importance": "low",
+      "description": "负责 TXT 文档的解析加载，核心包含指定编码读取，不涉及复杂文本分块。",
+      "key_points": [
+        "[Skip] 无需深度检索"
+      ]
+    }
+  ]
+}

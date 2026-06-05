@@ -22,14 +22,15 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from typing import Any, Dict, List
+import os
+from typing import Any, Dict, List, Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field
 
 from app.core.config import ai_settings
-from app.core.prompt_manager import get_few_shots, get_prompt
+from app.core.prompt_manager import get_few_shots, get_full_role_config, get_prompt
 from app.models.java_dto import (
     JavaCallbackPayload,
 )
@@ -39,6 +40,41 @@ from app.services.agent_v2.tools import query_dependency, search_tech_docs
 logger = logging.getLogger(__name__)
 
 # ── Agent 名称常量（用于 LLM 调用日志） ──
+
+# ── LLM 调试 Trace 收集器（跨模块共享，由 graph.py 驱动） ──
+_DEBUG_LLM_TRACES: list[dict] = []
+_DEBUG_TRACE_DIR: Optional[str] = None
+
+
+def set_debug_trace_dir(trace_dir: Optional[str]) -> None:
+    """设置 LLM Trace 输出目录（由 graph.py 在 debug_mode 时调用）"""
+    global _DEBUG_TRACE_DIR
+    _DEBUG_TRACE_DIR = trace_dir
+
+
+def _add_llm_debug_trace(trace_entry: dict) -> None:
+    """收集一次 LLM 调用的调试信息"""
+    if _DEBUG_TRACE_DIR is not None:
+        _DEBUG_LLM_TRACES.append(trace_entry)
+
+
+def dump_llm_traces(trace_step: int, node_name: str) -> None:
+    """将当前节点所有 LLM 调用 Trace 写入 JSON 文件并清空收集器"""
+    global _DEBUG_LLM_TRACES
+    if not _DEBUG_TRACE_DIR or not _DEBUG_LLM_TRACES:
+        _DEBUG_LLM_TRACES = []
+        return
+    trace_path = os.path.join(
+        _DEBUG_TRACE_DIR,
+        f"{trace_step:02d}_node_{node_name}_llm.json",
+    )
+    with open(trace_path, "w", encoding="utf-8") as f:
+        json.dump({
+            "node": node_name,
+            "llm_calls": _DEBUG_LLM_TRACES,
+            "total_calls": len(_DEBUG_LLM_TRACES),
+        }, f, ensure_ascii=False, indent=2)
+    _DEBUG_LLM_TRACES = []
 _AGENT_PLANNER = "planner"
 _AGENT_RESEARCHER = "researcher"
 _AGENT_WRITER = "writer"
@@ -76,44 +112,375 @@ class BatchRetrievalEvaluation(BaseModel):
     )
 
 
-class CriticFeedbackAction(BaseModel):
-    """单个未通过模块的具体修改动作 — 保姆级修改指令"""
-
-    section_name: str = Field(
-        description="未通过的模块名称，如：'🎯 架构意图与设计范式 (Why)' 或 '💥 边界约束与鲁棒性分析 (What-If)'"
-    )
-    violation_reason: str = Field(
-        description="具体违反了哪条写作红线（如使用了生活类比、存在技术幻觉、偏离了 AST 依赖）。"
-    )
-    actionable_instruction: str = Field(
-        description="具体的修改指令。必须告诉 Writer 怎么改，例如提供正确的术语替换，或指出缺失的特定逻辑节点。"
-    )
-
-
 class CriticEvaluation(BaseModel):
-    """Critic 节点结构化输出 — 质量评审结果（宽容版）"""
+    """Critic 节点结构化输出 — 盲审机制 (Blind Linter) 评审结果"""
 
     is_pass: bool = Field(
-        description=(
-            "全文是否可通过？只要没有幻觉 + 前两段(Why/What)存在 + 没有生活类比/口水话，就填 True。"
-            "注意：排版问题、某段简短、少了 How/What-If 段、没有 Mermaid 图，全部不算错。"
-        ),
+        description="全文是否合格？判定依据：格式规范（A级全通过）、内部逻辑自洽（B级全通过）、语调合规（C级全通过）、历史缺陷已修复（D级验收通过）。"
     )
-    overall_comment: str = Field(
-        description="对草稿的整体一句话评价（不超过 30 字）。"
-    )
-    fix_actions: List[CriticFeedbackAction] = Field(
+    resolved_defects: List[str] = Field(
         default=[],
-        description=(
-            "如果 is_pass 为 False，最多 2 条修改动作，只列最致命的问题。"
-            "不要列小毛病——Writer 一次只能有效改 1-2 个。"
-        ),
+        description="上一轮 <Previous_Defects> 中已被成功修复的规则编号列表，如 ['A1', 'C3']。若无上一轮缺陷或不存在历史状态验收场景，则为空数组 []。"
     )
+    error_type: Literal["format", "consistency", "tone", "regression", "none"] = Field(
+        description="主要错误类型。format=格式问题, consistency=自洽性问题, tone=语调问题, regression=修复回归破坏, none=无错误。"
+    )
+    reason: str = Field(
+        description="简述违反了盲审检查清单中的哪一条规范（含 D 级）。若通过可填 '合格'。"
+    )
+    fix_actions: List[str] = Field(
+        default=[],
+        description="明确的修改指令集合，例如：['删除开头的废话', '将图中 <OrderDTO> 转义为 OrderDTO']。若通过则为空列表。"
+    )
+
+
+# 强制 Pydantic v2 解析前向引用（from __future__ import annotations 导致注解字符串化）
+CriticEvaluation.model_rebuild()
 
 
 class LLMRateLimitError(Exception):
     """LLM 限流 (429) 或可重试的 API 异常，由 _call_with_backoff 抛出"""
     pass
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# 语言无关的符号比对引擎 — 将精确的幻觉检测从 LLM 下沉到 Python 层
+# ═══════════════════════════════════════════════════════════════════════════
+
+import re as _re
+
+
+def _is_accessor_pattern(name: str) -> bool:
+    """跨语言的 get/set/is/has 访问器模式（无需语言特定知识）"""
+    return bool(_re.match(r'^(get|set|is|has|can|should)[A-Z]', name))
+
+
+def _is_constant_pattern(name: str) -> bool:
+    """全大写+下划线命名 = 常量/枚举值（跨语言通用）"""
+    return bool(_re.match(r'^[A-Z][A-Z0-9_]{2,}$', name))
+
+
+def _is_builtin_type(name: str) -> bool:
+    """跨语言的原始类型/内建类型判断。
+
+    覆盖 C/Java/Python/Go/JS/Rust/C# 等主流语言的类型系统。
+    大小写不敏感匹配，确保同一种类型在不同语言的命名约定下都能命中。
+    """
+    _BUILTINS: set[str] = {
+        # ── C / Java / C# 家族 ──
+        "int", "long", "float", "double", "char", "byte", "short", "boolean", "void",
+        "integer", "number", "string", "object",
+        # ── Python ──
+        "str", "bool", "list", "dict", "tuple", "set", "frozenset",
+        "bytes", "bytearray", "none", "true", "false",
+        # ── Go ──
+        "int32", "int64", "uint", "uint32", "uint64", "float32", "float64",
+        "rune", "error", "nil",
+        # ── JavaScript / TypeScript ──
+        "undefined", "null", "symbol", "bigint",
+        "any", "unknown", "never",
+        # ── Rust ──
+        "i8", "i16", "i32", "i64", "i128", "isize",
+        "u8", "u16", "u32", "u64", "u128", "usize",
+        "f32", "f64",
+        "option", "result", "some", "ok", "err",
+        "vec", "box", "rc", "arc", "cell", "refcell",
+    }
+    return name.lower() in _BUILTINS
+
+
+def _is_universal_cs_concept(name: str) -> bool:
+    """跨语言的计算机科学通用概念 — 架构模式、数据结构、协议、基础设施。
+
+    这些概念在代码文档中作为技术术语出现是合理的，
+    不依赖于任何特定编程语言。
+    """
+    _CONCEPTS: set[str] = {
+        # ── 架构与设计模式（语言无关） ──
+        "dto", "dao", "vo", "pojo", "poco", "api", "sdk", "cli", "gui",
+        "rest", "http", "https", "json", "xml", "yaml", "csv", "graphql", "grpc",
+        "sql", "nosql", "orm", "ioc", "di", "aop", "mvc", "mvp", "mvvm",
+        "crud", "acid", "base", "cap",
+        # ── 数据结构与算法概念 ──
+        "array", "list", "map", "set", "dict", "queue", "stack", "deque",
+        "heap", "tree", "graph", "hash", "trie", "bloom",
+        "linkedlist", "arraylist", "hashmap", "hashset", "treemap", "treeset",
+        # ── 并发与系统 ──
+        "thread", "process", "mutex", "semaphore", "lock", "atomic",
+        "future", "promise", "callback", "event", "signal", "slot",
+        "pool", "cache", "buffer", "stream", "pipe",
+        # ── 网络与协议 ──
+        "tcp", "udp", "ip", "dns", "tls", "ssl", "ssh", "ftp", "smtp", "websocket",
+        # ── 基础设施 ──
+        "docker", "kubernetes", "nginx", "redis", "kafka", "rabbitmq",
+        # ── 通用工程术语 ──
+        "uuid", "url", "uri", "regex", "jwt", "oauth", "jvm", "gc",
+        # ── 跨语言异常/错误类名 ──
+        "exception", "runtimeexception", "illegalargumentexception",
+        "illegalstateexception", "nullpointerexception", "indexoutofboundsexception",
+        "ioexception", "timeoutexception", "concurrentmodificationexception",
+        "unsupportedoperationexception", "numberformatexception",
+        "valueerror", "typeerror", "keyerror", "attributeerror", "runtimeerror",
+        "notimplementederror", "importerror", "stopiteration", "eoferror",
+        "panic", "recover",
+        # ── 通用框架/运行时概念 ──
+        "spring", "autowired", "component", "service", "repository", "controller",
+        "transactional", "aop", "ioc",
+        "react", "angular", "vue", "django", "flask", "express", "fastapi",
+        # ── 事务/持久化通用概念 ──
+        "commit", "rollback", "savepoint", "checkpoint",
+        # ── 常见注解/装饰器属性名（跨语言框架通用） ──
+        "rollbackfor", "nofallback", "timeout", "readonly", "propagation",
+        "isolation", "flush", "lazy", "eager", "fetch", "mappedby",
+        "cascade", "orphanremoval", "nullable", "unique", "updatable",
+        "insertable", "column", "table", "joincolumn", "primarykey",
+        "generatedvalue", "sequencegenerator",
+        # ── 类型系统概念 ──
+        "immutability", "immutable", "mutable", "serializable", "cloneable",
+        "comparable", "disposable", "iterable",
+    }
+    return name.lower() in _CONCEPTS
+
+
+def _is_common_annotation(name: str) -> bool:
+    """跨语言的注解/装饰器/attribute 通用名判断。"""
+    _ANNOTATIONS: set[str] = {
+        "override", "deprecated", "suppresswarnings", "autowired",
+        "component", "service", "repository", "controller", "configuration",
+        "bean", "transactional",
+        "test", "before", "after", "beforeeach", "aftereach",
+        "mock", "spy", "injectmocks", "mockbean", "spybean",
+        "getmapping", "postmapping", "putmapping", "deletemapping", "requestmapping",
+        "requestbody", "requestparam", "pathvariable", "responsebody",
+        "staticmethod", "classmethod", "property", "abstractmethod",
+    }
+    return name.lower() in _ANNOTATIONS
+
+
+def _extract_draft_identifiers(draft: str) -> set[str]:
+    """从草稿文本中提取代码风格标识符（跨语言结构匹配）。
+
+    不依赖任何语言的保留字表，只依赖编程语言通用的命名约定：
+    - PascalCase:   ClassName, TypeName
+    - camelCase:    methodName, variableName
+    - SCREAMING_SNAKE_CASE: CONSTANT_VALUE, ENUM_MEMBER
+
+    这些模式在所有主流语言中均为惯例。
+    """
+    tokens: set[str] = set()
+    # PascalCase: 至少 2 个大写字母开头 + 小写字母的循环
+    tokens.update(_re.findall(r'\b([A-Z][a-zA-Z0-9]*[a-z][a-zA-Z0-9]*)\b', draft))
+    # camelCase: 小写开头 + 中间大写（排除单小写词如 "the", "and"）
+    tokens.update(_re.findall(r'\b([a-z]+[A-Z][a-zA-Z0-9]*)\b', draft))
+    # SCREAMING_SNAKE_CASE
+    tokens.update(_re.findall(r'\b([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)\b', draft))
+
+    # ── 噪声词过滤 ──
+    # Markdown 标题、英文常用词等会被正则误匹配为 PascalCase 的词
+    _NOISE: set[str] = {
+        # Markdown section headers (from SOP template)
+        "Why", "What", "How", "If",
+        # English words that look like PascalCase but aren't code symbols
+        "The", "This", "That", "Then", "Else", "When", "Where", "Which",
+        "There", "Their", "These", "Those", "Other", "Each", "Every",
+        "Also", "Only", "Just", "Very", "More", "Less", "Most", "Some",
+        "Any", "All", "Both", "Many", "Few", "Next", "Last", "First",
+        "New", "Old", "Big", "Small", "High", "Low", "Good", "Bad",
+        "Same", "Such", "Like", "Still", "Back", "Down", "Over", "Into",
+        "Based", "Given", "Known", "Found", "Made", "Used", "Called",
+        "Above", "Below", "After", "Before", "During", "Since", "Until",
+        "While", "Though", "However", "Therefore", "Furthermore",
+        # Technical English that looks like code but is narrative
+        "Note", "Example", "Important", "Critical", "Optional",
+        "Required", "Default", "Standard", "Common", "Basic", "Advanced",
+        "Summary", "Overview", "Details", "Reference", "Appendix",
+        "See", "Above", "Below", "Later", "Earlier",
+        # English words that appear in narrative Chinese-English mixed text
+        "In", "Place", "Mutation", "Entry", "Mapping", "Blocking",
+        "Following", "Previous", "Current", "Initial", "Final", "Total",
+        "Single", "Double", "Triple", "Multiple", "Complex", "Simple",
+        "Static", "Dynamic", "Active", "Passive", "Direct", "Indirect",
+        "Explicit", "Implicit", "Native", "Remote", "Local", "Global",
+        "Internal", "External", "Manual", "Automatic", "Virtual", "Physical",
+        # Mermaid diagram keywords (noise from embedded mermaid blocks)
+        "Entry", "Call", "Pass", "Fail", "Return", "Throw",
+        "Validate", "Deduct", "Generate", "Identify", "Mutate", "Fetch",
+        "Check", "Verify", "Handle", "Process", "Dispatch", "Forward",
+        "Begin", "End", "Start", "Stop", "Init", "Exit", "Wait", "Sleep",
+        "graph", "subgraph", "end", "node", "edge", "link", "style", "classdef",
+    }
+
+    return {
+        t for t in tokens
+        if len(t) > 1
+        and t not in _NOISE
+        and not t.startswith(("http", "www", "ftp"))
+        and not t.isdigit()
+    }
+
+
+def _build_complete_valid_symbol_set(ast_data: dict) -> set[str]:
+    """从 AST 数据构建**完整**合法符号集（不再截断！）。
+
+    从 chunks / classes / imports / calls / parameters / fields 等
+    所有可用字段中提取符号。语言无关：解析器产生什么我们就用什么。
+    """
+    valid: set[str] = set()
+
+    for chunk in (ast_data.get("chunks") or []):
+        valid.add(chunk.get("symbol_name", ""))
+        valid.add(chunk.get("class_name", ""))
+        valid.add(chunk.get("return_type", ""))
+        for call in (chunk.get("calls") or []):
+            valid.add(str(call))
+        for param in (chunk.get("parameters") or []):
+            if isinstance(param, str):
+                valid.update(param.split())
+            elif isinstance(param, dict):
+                valid.add(str(param.get("type", "")))
+                valid.add(str(param.get("name", "")))
+
+    for cls in (ast_data.get("classes") or []):
+        if isinstance(cls, dict):
+            valid.add(cls.get("name", ""))
+            valid.add(cls.get("extends", ""))
+            for impl in (cls.get("implements") or []):
+                valid.add(str(impl))
+            for mn in (cls.get("method_names") or []):
+                valid.add(str(mn))
+            for fld in (cls.get("fields") or []):
+                if isinstance(fld, dict):
+                    valid.add(str(fld.get("name", "")))
+                    valid.add(str(fld.get("type", "")))
+
+    for imp in (ast_data.get("imports") or []):
+        if isinstance(imp, str):
+            valid.add(imp)
+            valid.add(imp.rsplit(".", 1)[-1])
+            valid.add(imp.rsplit("/", 1)[-1])
+
+    for fi in (ast_data.get("files") or []):
+        if isinstance(fi, dict):
+            for fn in (fi.get("functions") or []):
+                valid.add(str(fn))
+
+    valid.discard("")
+    valid.discard("None")
+    return valid
+
+
+def _is_suffix_naming_convention(name: str) -> bool:
+    """以常见工程模式后缀结尾的标识符 — 在注释/预留中作为依赖引用出现。
+
+    许多依赖注入/预留扩展的命名遵循 *Service, *Repository, *Client, *Factory 等
+    后缀模式。这些在代码注释中以"待实现/预留/外部依赖"形式出现时完全合法。
+    """
+    _COMMON_SUFFIXES = (
+        "Repository", "Service", "Client", "Manager", "Provider", "Factory",
+        "Builder", "Loader", "Handler", "Listener", "Adapter", "Filter",
+        "Interceptor", "Context", "Config", "Properties",
+        "Exception", "Error", "Event", "Callback",
+        "Helper", "Util", "Strategy", "Template", "Converter", "Mapper",
+        "Validator", "Processor", "Resolver", "Registry", "Locator",
+        "Observer", "Publisher", "Subscriber", "Supplier", "Consumer",
+    )
+    return any(name.endswith(suffix) for suffix in _COMMON_SUFFIXES)
+
+
+def _context_contains_exemption_keywords(context_line: str) -> bool:
+    """检查符号出现位置的上下文行是否包含豁免关键词。
+
+    如果符号的上下文行中含有"注释/预留/待实现/扩展/后续"等关键词，
+    说明该符号属于注释中的逻辑声明而非真实代码，应自动豁免。
+    """
+    _EXEMPTION_KEYWORDS = {
+        "注释", "预留", "待实现", "扩展", "后续",
+        "comment", "todo", "placeholder", "future", "reserved",
+        "外部依赖", "依赖注入", "注入", "mock", "stub",
+        "占位", "占位符",
+        "应调用", "此处应", "此处调用",  # "此处应调用 userRepository.update"
+    }
+    line_lower = context_line.lower()
+    return any(kw in line_lower for kw in _EXEMPTION_KEYWORDS)
+
+
+def _compute_hallucination_suspects(
+    draft_content: str,
+    ast_data: dict,
+) -> tuple[list[dict], int, int]:
+    """
+    将精确的符号比对从 LLM 下沉到 Python 层。
+
+    三步流水线：
+    1. 从 AST 构建完整合法符号集（不截断）
+    2. 从草稿提取代码风格标识符（跨语言结构匹配）
+    3. 取差集 → 通过 5 条结构豁免规则过滤 → 仅返回真正可疑的符号
+
+    豁免规则（按优先级）：
+      R1. get/set/is/has 前缀 → 标准访问器，任何语言都合法
+      R2. SCREAMING_SNAKE_CASE → 常量/枚举，跨语言通用
+      R3. 跨语言内建类型 → int/String/bool/Option/Result 等
+      R4. 跨语言 CS 通用概念 → DTO/ORM/HTTP/Redis 等
+      R5. 跨语言通用注解 → @Override/@Test/@Bean 等
+
+    Returns:
+        (suspects, total_draft_symbols, total_exempted)
+        - suspects: 真正需要 LLM 定性判断的符号列表
+        - total_draft_symbols: 草稿中提取到的总标识符数
+        - total_exempted: 被豁免规则过滤掉的符号数
+    """
+    valid_set = _build_complete_valid_symbol_set(ast_data)
+    draft_ids = _extract_draft_identifiers(draft_content)
+
+    # 差集：在草稿中但不在 AST 合法集中
+    candidates = draft_ids - valid_set
+
+    suspects: list[dict] = []
+    exempted = 0
+
+    for symbol in sorted(candidates):
+        # R1-R5 结构豁免规则
+        if _is_accessor_pattern(symbol):
+            exempted += 1
+            continue
+        if _is_constant_pattern(symbol):
+            exempted += 1
+            continue
+        if _is_builtin_type(symbol):
+            exempted += 1
+            continue
+        if _is_universal_cs_concept(symbol):
+            exempted += 1
+            continue
+        if _is_common_annotation(symbol):
+            exempted += 1
+            continue
+
+        # 找到草稿中出现该符号的上下文行
+        context = ""
+        for line in draft_content.split("\n"):
+            if symbol in line:
+                context = line.strip()[:150]
+                break
+
+        # R6: 常见工程命名后缀模式（*Service, *Repository, *Client 等）
+        #     通常出现在注释/预留逻辑中作为外部依赖引用
+        if _is_suffix_naming_convention(symbol):
+            exempted += 1
+            continue
+
+        # R7: 上下文行包含"注释/预留/待实现/扩展"等豁免关键词
+        if context and _context_contains_exemption_keywords(context):
+            exempted += 1
+            continue
+
+        suspects.append({
+            "symbol": symbol,
+            "reason": "不在 AST 完整符号集中，且不匹配任何跨语言结构豁免规则",
+            "context": context,
+        })
+
+    return suspects, len(draft_ids), exempted
 
 
 # ── 全局 LLM 速率控制：限并发 3，防 DashScope 免费层 429 ──
@@ -170,6 +537,7 @@ async def _call_with_backoff(
             msg = str(e).lower()
             is_fatal = any(kw in msg for kw in (
                 "permissiondenied", "403", "401", "unauthorized", "free tier", "exhausted",
+                "validation error", "validationerror", "string_too_short",
             ))
 
             if is_fatal:
@@ -227,14 +595,26 @@ def _log_llm_success(llm_instance, messages, response, agent_name: str):
                 in_tokens = usage.get("prompt_tokens", usage.get("input_tokens", 0)) or 0
                 out_tokens = usage.get("completion_tokens", usage.get("output_tokens", 0)) or 0
 
+        model = getattr(llm_instance, "model_name", str(getattr(llm_instance, "model", "?")))
+
         session_log.log_llm_call(
             agent=agent_name,
-            model=getattr(llm_instance, "model_name", str(getattr(llm_instance, "model", "?"))),
+            model=model,
             input_tokens=in_tokens or 0,
             output_tokens=out_tokens or 0,
             input_preview=input_preview,
             output_preview=output_text,
         )
+
+        # ── LLM 调试 Trace 收集 ──
+        _add_llm_debug_trace({
+            "agent": agent_name,
+            "model": model,
+            "input_tokens": in_tokens or 0,
+            "output_tokens": out_tokens or 0,
+            "input_preview": input_preview.strip()[:3000],
+            "output_preview": output_text.strip()[:3000],
+        })
     except Exception:
         pass
 
@@ -252,13 +632,23 @@ def _log_llm_error(llm_instance, messages, agent_name: str, error: Exception):
             if hasattr(msg, "content") and isinstance(msg.content, str):
                 input_preview += msg.content[:200] + "\n"
 
+        model = getattr(llm_instance, "model_name", str(getattr(llm_instance, "model", "?")))
+
         session_log.log_llm_call(
             agent=agent_name,
-            model=getattr(llm_instance, "model_name", str(getattr(llm_instance, "model", "?"))),
+            model=model,
             input_preview=input_preview,
             output_preview="",
             error=f"{type(error).__name__}: {str(error)[:200]}",
         )
+
+        # ── LLM 调试 Trace 收集（异常调用） ──
+        _add_llm_debug_trace({
+            "agent": agent_name,
+            "model": model,
+            "input_preview": input_preview.strip()[:3000],
+            "error": f"{type(error).__name__}: {str(error)[:200]}",
+        })
     except Exception:
         pass
 
@@ -286,15 +676,19 @@ async def safe_invoke_llm(llm_instance, messages, agent_name: str = "unknown"):
     """
     try:
         return await _call_with_backoff(llm_instance, messages, agent_name=agent_name)
-    except Exception as first_error:
-        msg = str(first_error).lower()
+    except Exception as _exc:
+        _first_error_msg = str(_exc)
+        _first_error_type = type(_exc).__name__
+        msg = _first_error_msg.lower()
         is_quota = any(kw in msg for kw in ("free tier", "exhausted", "permissiondenied", "403"))
         if not is_quota:
             raise
 
     current_model = getattr(llm_instance, "model_name", "") or getattr(llm_instance, "model", "")
     if "qwen3.6-plus" not in str(current_model) and "qwen-plus" not in str(current_model):
-        raise first_error
+        raise RuntimeError(
+            f"[{agent_name}] 不可恢复的 LLM 调用失败: {_first_error_type}: {_first_error_msg[:200]}"
+        )
 
     logger.warning(
         f"[{agent_name}] {current_model} 免费额度耗尽，自动降级为 qwen-flash 重试..."
@@ -313,9 +707,12 @@ async def safe_invoke_llm(llm_instance, messages, agent_name: str = "unknown"):
             object.__setattr__(fallback_llm.bound, "model", "qwen-flash")
 
         return await _call_with_backoff(fallback_llm, messages, agent_name=agent_name)
-    except Exception as fallback_error:
-        logger.error(f"[{agent_name}] qwen-flash 降级也失败: {fallback_error}")
-        raise first_error
+    except Exception as _fallback_error:
+        logger.error(f"[{agent_name}] qwen-flash 降级也失败: {_fallback_error}")
+        raise RuntimeError(
+            f"[{agent_name}] LLM 调用失败（原始+降级均失败）: "
+            f"{_first_error_type}: {_first_error_msg[:200]}"
+        )
 
 
 def _build_llm(model_attr: str, temp_attr: str, max_tokens_attr: str) -> ChatOpenAI:
@@ -752,126 +1149,102 @@ async def researcher_node(state: DocGenerationState) -> Dict[str, Any]:
             "original_concept": class_name,
         })
 
-    max_retries = ai_settings.max_retrieval_retry
+    MAX_RETRIES = 2  # 最大动态重试次数
 
-    # ── 微批处理评估（Micro-Batching） ──
-    # 将所有待评估项分成 BATCH_SIZE=3 的批次，每批一次 LLM 调用完成评估。
-    # 通过轮次（Round）管理重试：同轮次未通过的项统一重新检索，在下一轮批量评估。
-    #
-    #                Round 1                     Round 2               Round 3
-    #    ┌─────────┐        ┌─────────┐        ┌─────────┐
-    #    │ item 1  │───┐    │ item 1  │(pass)  │         │
-    #    │ item 2  │───┤    │ item 2  │───retry─│ item 2  │───pass───→ accept
-    #    │ item 3  │───┤    │ item 3  │(pass)  │         │
-    #    │ item 4  │───┤    │ item 4  │───retry─│ item 4  │───pass───→ accept
-    #    │ item 5  │───┘    │ item 5  │(pass)  │         │
-    #    └─────────┘        └─────────┘        └─────────┘
-    #    batch-1 ├ batch-2  batch-1 ├ batch-2  (不足3个，直接批量)
-    #        一次LLM调用        一次LLM调用      一次LLM调用
-    #
-    # 总 LLM 调用数 = 轮次 × ceil(该轮待评估数 / BATCH_SIZE)
-    # 典型场景：9项 → round 1: 3次, round 2: 1次(若有1项未通过) = 4次
+    async def _process_single_keypoint(
+        item: Dict[str, Any],
+    ) -> Optional[Dict[str, Any]]:
+        """对单个 key_point 执行完整的检索循环：缓存 → 检索 → 裁判 → 重试。
 
-    unresolved: List[Dict[str, Any]] = list(pending_searches)
+        每个 key_point 独立执行，通过 asyncio.gather 同步并发。
+        """
+        query = item.get("query", item.get("original_concept", ""))
+        original_concept = item.get("original_concept", query)
+        source = item.get("source", "search_tech_docs")
+
+        # ── 第 0 步：Redis 缓存查询 ──
+        try:
+            from app.utils.rag_cache import cache_get
+            cached = await cache_get(original_concept)
+            if cached is not None:
+                return {
+                    "source": source, "query": query,
+                    "content": cached,
+                }
+        except Exception:
+            pass
+
+        # ── 第 1-N 步：检索 + 裁判循环 ──
+        current_query = query
+        for attempt in range(1, MAX_RETRIES + 1):
+            try:
+                if source == "query_dependency":
+                    raw_content = query_dependency(current_query)
+                else:
+                    raw_content = search_tech_docs(current_query)
+            except Exception as e:
+                logger.warning(f"[Researcher] 检索异常: {e}")
+                raw_content = ""
+
+            if not raw_content:
+                if attempt < MAX_RETRIES:
+                    continue
+                break
+
+            try:
+                evaluation = await _evaluate_retrieval(
+                    query=current_query,
+                    retrieved_content=raw_content,
+                    original_query=original_concept,
+                )
+            except Exception as e:
+                logger.warning(f"[Researcher] 裁判异常，默认放行: {e}")
+                return {
+                    "source": source, "query": current_query,
+                    "content": _fallback_distill(raw_content),
+                }
+
+            if evaluation.is_sufficient:
+                distilled = (evaluation.distilled_content or "").strip()
+                content = distilled if distilled else _fallback_distill(raw_content)
+                try:
+                    from app.utils.rag_cache import cache_set
+                    asyncio.create_task(cache_set(original_concept, content))
+                except Exception:
+                    pass
+                return {"source": source, "query": current_query, "content": content}
+
+            new_query = (evaluation.new_query or "").strip()
+            if attempt < MAX_RETRIES and new_query:
+                logger.info(
+                    f"[Researcher] 重试 {attempt}/{MAX_RETRIES} | "
+                    f"'{current_query[:40]}' → '{new_query[:40]}'"
+                )
+                current_query = new_query
+            elif attempt < MAX_RETRIES:
+                logger.info(f"[Researcher] 重试 {attempt}/{MAX_RETRIES}（无新 query）")
+            else:
+                logger.warning(f"[Researcher] 达到最大重试，阻断 | query='{query[:40]}'")
+                break
+
+        fallback = "[缺失说明] 目标依赖未在当前上下文中命中，请 Writer 基于常规命名规范进行防御性描写，严禁编造具体的底层实现机制。"
+        return {"source": source, "query": query, "content": fallback}
+
+    # ── 并发执行所有 key_point 的独立检索循环 ──
+    tasks = [_process_single_keypoint(item) for item in pending_searches]
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+
     accepted_searches: List[Dict[str, Any]] = []
-
-    for attempt in range(1, max_retries + 1):
-        if not unresolved:
-            break
-
-        # 将本轮待评估项按 BATCH_SIZE 分批
-        batches = [
-            unresolved[i : i + BATCH_SIZE]
-            for i in range(0, len(unresolved), BATCH_SIZE)
-        ]
-
-        logger.info(
-            f"[Self-RAG] Round {attempt}/{max_retries}: "
-            f"{len(unresolved)} 项待评估, {len(batches)} 个批次"
-        )
-
-        # ── 阶段 1：批量评估所有 batch ──
-        round_retry_items: List[Dict[str, Any]] = []
-        """本轮需要重试的项：[(item, new_query), ...]"""
-
-        for batch_idx, batch in enumerate(batches):
-            batch_results = await _evaluate_retrieval_batch(batch)
-
-            # ── 逐项处理批量结果 ──
-            for item, evaluation in zip(batch, batch_results):
-                if evaluation.is_sufficient:
-                    # ── 上下文蒸馏：使用裁判产出的 distilled_content 替代原始内容 ──
-                    distilled = (evaluation.distilled_content or "").strip()
-                    if distilled:
-                        original_len = len(item["content"])
-                        item["content"] = distilled
-                        item["distilled"] = True
-                        logger.info(
-                            f"[Self-RAG] 检索通过+蒸馏 | query={item['query']} | "
-                            f"attempt={attempt}/{max_retries} | "
-                            f"{original_len}字→{len(distilled)}字 | "
-                            f"reason={evaluation.reason[:60]}"
-                        )
-                    else:
-                        item["content"] = _fallback_distill(item["content"])
-                        item["distilled"] = False
-                        logger.info(
-                            f"[Self-RAG] 检索通过(无蒸馏，已截断) | query={item['query']} | "
-                            f"attempt={attempt}/{max_retries} | reason={evaluation.reason[:60]}"
-                        )
-                    accepted_searches.append(item)
-                else:
-                    new_query = evaluation.new_query.strip()
-                    if not new_query:
-                        new_query = item["query"]
-
-                    logger.info(
-                        f"[Self-RAG] 检索不足 | query={item['query']} | "
-                        f"attempt={attempt}/{max_retries} | reason={evaluation.reason[:60]} | "
-                        f"new_query={new_query}"
-                    )
-
-                    if attempt < max_retries:
-                        item["_new_query"] = new_query
-                        round_retry_items.append(item)
-                    else:
-                        item["content"] = _fallback_distill(item["content"])
-                        logger.warning(
-                            f"[Self-RAG] 达到最大重试次数 ({max_retries})，强制接受(已截断) | "
-                            f"query={item['query']}"
-                        )
-                        accepted_searches.append(item)
-
-        # ── 阶段 2：并行重新检索本轮所有未通过项 ──
-        if round_retry_items and attempt < max_retries:
-            def _retry_call(item: dict) -> dict:
-                """单个重试工具调用，返回更新后的 item"""
-                new_query = item.pop("_new_query", item["query"])
-                new_content: str
-                if item["source"] == "search_tech_docs":
-                    new_content = search_tech_docs(new_query)
-                else:
-                    new_content = query_dependency(new_query)
-                item["content"] = new_content
-                item["query"] = new_query
-                return item
-
-            with concurrent.futures.ThreadPoolExecutor(max_workers=_TOOL_MAX_WORKERS) as pool:
-                retry_futures = [
-                    pool.submit(_retry_call, item)
-                    for item in round_retry_items
-                ]
-                still_unresolved = []
-                for future in concurrent.futures.as_completed(retry_futures):
-                    try:
-                        updated = future.result(timeout=_TOOL_TIMEOUT_SEC)
-                        still_unresolved.append(updated)
-                    except (concurrent.futures.TimeoutError, Exception) as e:
-                        logger.warning(f"[Self-RAG] 重试工具调用超时/异常: {e}")
-        else:
-            still_unresolved = []
-
-        unresolved = still_unresolved
+    for item, result in zip(pending_searches, results):
+        if isinstance(result, Exception):
+            logger.error(f"[Researcher] key_point 异常: {result}")
+            accepted_searches.append({
+                "source": item.get("source", "search_tech_docs"),
+                "query": item.get("query", ""),
+                "content": _fallback_distill(item.get("content", "")),
+            })
+        elif result is not None:
+            accepted_searches.append(result)
 
     # ── 将接受的搜索结果转为上下文 ──
     for item in accepted_searches:
@@ -893,9 +1266,12 @@ async def writer_node(state: DocGenerationState) -> Dict[str, Any]:
     """
     Writer 节点：调用 LLM 融合代码结构与检索结果生成草稿
 
-    使用 writer_llm + YAML 中的 system_prompt + few_shots，
-    将 ast_data、doc_plan、retrieved_contexts 和 qa_feedback 组装给 LLM，
-    生成面向初学者的 Markdown 解析文档。
+    重构目标：上下文物理隔离（XML 标签包裹），防止 Writer 混淆"当前代码"和"外部依赖代码"。
+
+    数据拼装格式：
+        <Local_AST>        — 当前文件的 AST 结构（唯一权威的代码事实）
+        <External_Context> — Researcher 检索到的外部依赖上下文
+        <Critic_Feedback>  — Critic 打回时的修改意见（仅重试轮次存在）
     """
     logger.info("[Node] Writer 正在调用 LLM 生成文档草稿...")
 
@@ -903,51 +1279,59 @@ async def writer_node(state: DocGenerationState) -> Dict[str, Any]:
     few_shots = get_few_shots("writer")
 
     ast_data = state.get("ast_data", {})
-    doc_plan = state.get("doc_plan", [])
     retrieved_contexts = state.get("retrieved_contexts", [])
     qa_feedback = state.get("qa_feedback", "")
 
-    ast_json = json.dumps(ast_data, ensure_ascii=False, indent=2)
-    plan_json = json.dumps(doc_plan, ensure_ascii=False, indent=2)
+    # ── 上下文物理隔离拼装 ──
+    content_parts: list[str] = []
 
-    contexts_text = ""
-    for ctx in retrieved_contexts:
-        contexts_text += f"#### 来源: {ctx['source']} (查询: {ctx['query']})\n{ctx['content']}\n\n"
+    # 1. 本地 AST：唯一权威的代码事实
+    content_parts.append("<Local_AST>")
+    content_parts.append(json.dumps(ast_data, ensure_ascii=False))
+    content_parts.append("</Local_AST>\n")
 
-    user_content_parts = [
-        f"## AST 数据\n```json\n{ast_json}\n```",
-        f"## 文档计划\n```json\n{plan_json}\n```",
-        f"## 检索到的上下文\n{contexts_text}",
-    ]
+    # 2. 外部依赖上下文（Researcher 检索结果）
+    if retrieved_contexts:
+        content_parts.append("<External_Context>")
+        for ctx in retrieved_contexts:
+            target = ctx.get("target", ctx.get("source", ctx.get("query", "?")))
+            distilled = ctx.get("distilled_content") or ctx.get("content", "")
+            content_parts.append(f"- 目标: {target}")
+            content_parts.append(f"  内容: {distilled[:800]}")
+        content_parts.append("</External_Context>\n")
+    else:
+        content_parts.append("<External_Context>\n[空] 当前模块无外部依赖补充信息\n</External_Context>\n")
 
+    # 3. QA 反馈（仅重试轮次存在）
     if qa_feedback:
-        # ── 优先解析结构化 CriticEvaluation JSON ──
         feedback_text = qa_feedback
         try:
             parsed = json.loads(qa_feedback)
-            if isinstance(parsed, dict) and "fix_actions" in parsed:
+            if isinstance(parsed, dict):
                 actions = parsed.get("fix_actions", [])
-                if actions:
-                    lines = ["## 评审反馈（请逐条落实以下修改动作）\n"]
-                    for i, action in enumerate(actions, 1):
-                        lines.append(
-                            f"### 修改项 {i}: {action.get('section_name', '未指定模块')}\n"
-                            f"- **违规原因**: {action.get('violation_reason', '未说明')}\n"
-                            f"- **修改指令**: {action.get('actionable_instruction', '未说明')}\n"
-                        )
-                    overall = parsed.get("overall_comment", "")
-                    if overall:
-                        lines.append(f"\n**整体点评**: {overall}")
-                    feedback_text = "\n".join(lines)
+                action_lines = []
+                for i, action in enumerate(actions, 1):
+                    action_lines.append(
+                        f"  {i}. [{action.get('section_name', '?')}] "
+                        f"{action.get('violation_reason', '')[:200]}"
+                    )
+                if action_lines:
+                    feedback_text = "请根据以下修改意见进行热修复：\n" + "\n".join(action_lines)
+                else:
+                    feedback_text = parsed.get("overall_comment", qa_feedback)[:300]
         except (json.JSONDecodeError, Exception):
-            feedback_text = qa_feedback  # 降级模式或旧格式，原样使用
+            feedback_text = qa_feedback[:300]
 
-        user_content_parts.append(
-            f"## 评审反馈（请根据以下意见修改草稿）\n{feedback_text}"
+        content_parts.append("<Critic_Feedback>")
+        content_parts.append(
+            "你上一版的草稿未能通过质量审查，请根据以下意见进行【热修复】，并保持极简排版规则："
         )
+        content_parts.append(feedback_text)
+        content_parts.append("</Critic_Feedback>\n")
 
-    user_content = "\n\n".join(user_content_parts)
+    user_content = "\n".join(content_parts)
 
+    # ── 拼装 messages ──
     messages = [SystemMessage(content=system_prompt)]
     for shot in few_shots:
         if shot.get("role") == "user":
@@ -960,21 +1344,44 @@ async def writer_node(state: DocGenerationState) -> Dict[str, Any]:
     response = await safe_invoke_llm(writer_llm, messages, agent_name=_AGENT_WRITER)
     draft = response.content
     logger.info(f"[Node] Writer LLM 返回草稿 ({len(draft)} 字符)")
-    return {"draft_content": draft}
+
+    # ── 死锁预防检测：Writer 拒绝修改时输出 JSON 而非 Markdown ──
+    writer_rejected = False
+    if draft.strip().startswith("{"):
+        try:
+            rejection = json.loads(draft.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip())
+            if rejection.get("status") == "rejected":
+                logger.warning(
+                    f"[Node] Writer 拒绝修改: rule={rejection.get('target_rule')}, "
+                    f"reason={rejection.get('reject_reason', '')[:80]}"
+                )
+                writer_rejected = True
+        except (json.JSONDecodeError, ValueError):
+            pass
+
+    return {
+        "draft_content": draft,
+        "_writer_rejected": writer_rejected,
+    }
 
 
 async def critic_node(state: DocGenerationState) -> Dict[str, Any]:
     """
-    Critic 节点：调用 LLM 进行多维度质量评审（结构化输出版）
+    Critic 节点：盲审机制 (Blind Linter) — 调用 LLM 进行格式/自洽性/语调评审。
 
-    使用 critic_llm + YAML 中的 system_prompt，
+    使用 critic_llm + YAML 中的 system_prompt（盲审检查清单），
     借助 with_structured_output(CriticEvaluation) 强制 LLM 输出结构化评审结果。
 
-    评审结果如实返回，由 route_after_critic 统一决策：
+    评审职责限定（不再做 AST 符号比对）：
+    - A. 格式与排版契约：废话探测、标签遗留、图表健壮性
+    - B. 内部逻辑自洽性：输入/输出对账、角色天降
+    - C. 语调与防御性规范：禁止文学修辞、合法黑盒豁免
+
+    评审结果由 route_after_critic 统一决策：
     - is_pass=True  → 清空 qa_feedback，路由至 Extractor
     - is_pass=False → 将 CriticEvaluation JSON 存入 qa_feedback，递增 error_count，路由至 Writer 重写
     """
-    logger.info("[Node] Critic 正在调用 LLM 进行质量评审...")
+    logger.info("[Node] Critic (Blind Linter) 正在审查草稿...")
 
     system_prompt = get_prompt("critic")
 
@@ -982,11 +1389,27 @@ async def critic_node(state: DocGenerationState) -> Dict[str, Any]:
     draft_content = state.get("draft_content", "")
     error_count = state.get("error_count", 0)
 
-    # ── 构建 AST 复杂度摘要（替代完整 AST JSON，大幅减 Token） ──
+    # ── 死锁熔断：Writer 已合法拒绝修改，直接放行 ──
+    if state.get("_writer_rejected") and error_count > 0:
+        logger.warning(
+            f"[Node] Critic 检测到 Writer 拒绝修改（第 {error_count} 次），"
+            f"触发死锁熔断，强制放行"
+        )
+        return {
+            "qa_feedback": json.dumps({
+                "is_pass": True,
+                "resolved_defects": [],
+                "defects": [],
+                "error_type": "none",
+                "reason": f"Writer 第 {error_count} 次拒绝修改，触发 D3 死锁熔断，强制 PASS",
+                "fix_actions": [],
+            }, ensure_ascii=False),
+        }
+
+    # ── 构建轻量 AST 统计（仅用于帮助 Critic 核对输入输出自洽性） ──
     chunks = ast_data.get("chunks", [])
     method_chunks = [c for c in chunks if c.get("node_type") in ("method", "function", "constructor")]
     chunks_with_calls = [c for c in chunks if len(c.get("calls", []) or []) > 0]
-    all_symbols = [c.get("symbol_name", c.get("chunk_id", "?")) for c in chunks[:30]]
 
     complexity = "low"
     if len(method_chunks) >= 5 and len(chunks_with_calls) >= 3:
@@ -995,16 +1418,42 @@ async def critic_node(state: DocGenerationState) -> Dict[str, Any]:
         complexity = "medium"
 
     ast_summary = (
-        f"文件复杂度: {complexity} | 共 {len(chunks)} 个代码块 | "
+        f"文件复杂度: {complexity} | "
+        f"共 {len(chunks)} 个代码块 | "
         f"其中 {len(method_chunks)} 个方法/函数 | "
-        f"{len(chunks_with_calls)} 个有外部调用\n"
-        f"关键符号: {', '.join(all_symbols[:20])}"
+        f"{len(chunks_with_calls)} 个有外部调用"
     )
 
+    # ── 动态注入上一次打回的缺陷清单（供 D 级历史状态验收） ──
+    previous_defects_block = ""
+    if error_count > 0:
+        prev_feedback = state.get("qa_feedback", "")
+        if prev_feedback:
+            try:
+                prev_data = json.loads(prev_feedback)
+                prev_defects = prev_data.get("defects", [])
+                if prev_defects:
+                    lines = ["<Previous_Defects>"]
+                    for d in prev_defects:
+                        rule = d.get("violated_rule", "?")
+                        evidence = (d.get("evidence") or "无原文")[:50]
+                        fix = (d.get("fix_action") or "无指令")[:100]
+                        lines.append(
+                            f"- [{rule}] evidence='{evidence}' | fix_action='{fix}'"
+                        )
+                    lines.append("</Previous_Defects>\n")
+                    previous_defects_block = "\n".join(lines)
+                    logger.info(
+                        f"[Node] Critic 注入历史缺陷: {len(prev_defects)} 条待验收"
+                    )
+            except (json.JSONDecodeError, Exception):
+                logger.debug("[Node] Critic 无法解析历史反馈，跳过 D 级验收")
+
     user_content = (
-        f"请评审以下草稿：\n\n"
+        f"请审查以下草稿：\n\n"
         f"## 当前是第 {error_count + 1} 次评审（共允许 {ai_settings.max_critic_retry} 次重审）\n\n"
-        f"## AST 摘要（用于符号覆盖度核验）\n{ast_summary}\n\n"
+        f"## AST 摘要\n{ast_summary}\n\n"
+        f"{previous_defects_block}"
         f"## 草稿内容\n{draft_content}"
     )
 
@@ -1040,8 +1489,9 @@ async def critic_node(state: DocGenerationState) -> Dict[str, Any]:
     logger.info(
         f"[Node] Critic 审核不通过，打回重写 "
         f"({error_count + 1}/{ai_settings.max_critic_retry}) | "
-        f"fix_actions={len(evaluation.fix_actions)} 条 | "
-        f"comment={evaluation.overall_comment}"
+        f"error_type={evaluation.error_type} | "
+        f"reason={evaluation.reason[:60]} | "
+        f"fix_actions={len(evaluation.fix_actions)} 条"
     )
 
     return {
@@ -1166,7 +1616,7 @@ def _normalize_summary(raw: dict, file_path: str) -> dict:
                 mapped["lifeAnalogy"] = str(raw[fallback_key])
                 break
         else:
-            mapped["lifeAnalogy"] = "就像一本说明书，帮助理解代码的功能"
+            mapped["lifeAnalogy"] = "该模块承担了标准化的数据封装与传输职责，属于工程体系中的基础数据结构层"
     if "filePath" not in mapped or not mapped["filePath"]:
         mapped["filePath"] = file_path
     return mapped
@@ -1239,7 +1689,7 @@ def _normalize_parsed_data(parsed: dict, file_path: str) -> dict:
             "filePath": file_path,
             "moduleName": "未知模块",
             "oneLineSummary": "代码解析模块",
-            "lifeAnalogy": "就像一本说明书，帮助理解代码的功能",
+            "lifeAnalogy": "该模块承载了标准化的工程抽象，统一管理数据流转与接口边界，属于系统鲁棒性设计中的关键环节",
         })
     parsed["summaryList"] = normalized_summaries
     normalized_faqs = []
@@ -1287,46 +1737,35 @@ async def extraction_node(state: DocGenerationState) -> Dict[str, Any]:
 
     ast_json = json.dumps(ast_data, ensure_ascii=False, indent=2)
 
-    extraction_prompt = (
-        "你是一个严格的数据提取专家。你的任务是将 Markdown 格式的代码解析文档，"
-        "提取并转换为符合以下 JSON Schema 的结构化数据。\n\n"
-        "## 严格要求（必须遵守）\n"
-        "1. chunkList 中每个条目必须包含以下字段（字段名必须完全一致）：\n"
-        "   - chunkTitle (字符串): 逻辑块标题，不是 methodName\n"
-        "   - explanation (字符串): 通俗易懂的解释\n"
-        "   - startLine (整数，>=1): 起始行号\n"
-        "   - endLine (整数，>=1): 结束行号，必须 >= startLine\n"
-        "   - beginnerTrap (字符串): 初学者陷阱提示\n"
-        "   - isCoreLogic (布尔值): 是否核心逻辑\n"
-        "   - filePath (字符串): 文件路径\n"
-        "2. summaryList 中每个条目必须包含：\n"
-        "   - moduleName (字符串): 模块名\n"
-        "   - oneLineSummary (字符串): 不超过30字的一句话概括\n"
-        "   - lifeAnalogy (字符串): 生活类比\n"
-        "   - filePath (字符串): 文件路径\n"
-        "3. faqList 中每个条目必须包含：\n"
-        "   - question (字符串): 问题\n"
-        "   - answer (字符串): 解答\n"
-        "   - filePath (字符串): 文件路径\n"
-        "4. termList 中每个条目必须包含：\n"
-        "   - termKeyword (字符串): 代码中出现的框架级专有名词或术语（如 'AOP', 'DI', 'StatefulWidget'）\n"
-        "   - definition (字符串): 不超过30个字的极简白话文定义\n"
-        "   只提取初学者不熟悉的术语，不要提取通用编程概念（如 '变量', '函数'）\n"
-        "5. startLine 和 endLine 必须从 AST 数据中获取真实行号，最小值为 1\n"
-        "6. 所有字段都必须填写，不能遗漏，不能为 null\n"
-        "7. 布尔值使用 true/false（小写），不要用 True/False\n"
-        "8. 输出纯 JSON，不要包含 markdown 代码块标记\n\n"
-        f"## AST 数据（提供行号和符号信息）\n```json\n{ast_json}\n```\n\n"
-        f"## 文件路径\n{file_path}\n\n"
-        f"## 草稿内容\n{draft_content}"
-    )
+    # ── 从 YAML 加载 Extractor 的 system_prompt + user_template ──
+    extractor_config = get_full_role_config("extractor")
+    extraction_prompt = extractor_config.get("system_prompt", "")
+    user_template = extractor_config.get("user_template", "")
+
+    # 若 YAML 加载失败，回退到默认模板（兜底）
+    if not extraction_prompt:
+        extraction_prompt = (
+            "你是一个严格的数据提取专家。你的任务是将 Markdown 格式的代码解析文档，"
+            "提取并转换为符合以下 JSON Schema 的结构化数据。"
+        )
+    if not user_template:
+        user_template = (
+            "## AST 数据\n```json\n{ast_json}\n```\n\n"
+            "## 文件路径\n{file_path}\n\n"
+            "## 草稿内容\n{draft_content}"
+        )
+
+    # ── 填充 user_template 占位符 ──
+    user_content = user_template.replace("{ast_json}", ast_json).replace(
+        "{file_path}", file_path
+    ).replace("{draft_content}", draft_content)
 
     structured_error = None
     try:
         structured_llm = extractor_llm.with_structured_output(JavaCallbackPayload)
         payload = await safe_invoke_llm(structured_llm, [
                 SystemMessage(content=extraction_prompt),
-                HumanMessage(content="请将上述草稿提取为结构化 JSON"),
+                HumanMessage(content=user_content),
             ], agent_name=_AGENT_EXTRACTOR)
 
         if isinstance(payload, JavaCallbackPayload):
@@ -1393,7 +1832,7 @@ async def extraction_node(state: DocGenerationState) -> Dict[str, Any]:
 
         response = await safe_invoke_llm(extractor_llm, [
                 SystemMessage(content=fallback_prompt),
-                HumanMessage(content="请输出 JSON"),
+                HumanMessage(content=user_content),
             ], agent_name=_AGENT_EXTRACTOR)
         raw_text = response.content.strip()
         repaired_text = _repair_json(raw_text)

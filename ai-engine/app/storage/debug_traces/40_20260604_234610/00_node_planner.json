@@ -1,0 +1,26 @@
+{
+  "doc_plan": [
+    {
+      "target": "rag_summarize",
+      "type": "method",
+      "importance": "high",
+      "description": "负责 Query 字符串的检索增强摘要生成，核心包含向量召回、上下文拼接与链式调用，不涉及原始文档的持久化存储。",
+      "key_points": [
+        "[Call] retriever.invoke 返回值类型",
+        "[Concept] LangChain Chain 执行机制",
+        "[State] context 拼接与截断规则"
+      ]
+    },
+    {
+      "target": "__init__&_init_chain",
+      "type": "aggregated_group",
+      "importance": "medium",
+      "description": "负责 RAG 链路与检索器的初始化配置，核心包含向量服务实例化、Prompt 加载与 LangChain 管道组装，不涉及运行时业务逻辑处理。",
+      "key_points": [
+        "[Call] VectorStoreService.get_retriever 类型",
+        "[Concept] PromptTemplate 变量注入机制",
+        "[State] self.chain 管道组装顺序"
+      ]
+    }
+  ]
+}
